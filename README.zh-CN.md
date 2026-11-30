@@ -113,7 +113,7 @@ npm start
 ## Zotero 联动
 
 1. **开启本地 API**：Zotero 7 → 设置 → 高级 → 勾选「允许此计算机上的其他应用程序与 Zotero 通信」。之后在侧栏「书库」里就能搜索、按分类浏览并打开文献，Zotero 里已有的标注会以只读方式显示。
-2. **安装桥接插件（推荐，适配 Zotero 7～10）**：Zotero → 工具 → 插件 → 齿轮 →「从文件安装插件…」，选择 `public/focus-reader-bridge.xpi`（装过旧版请先移除）（也可在阅读器 设置 → Zotero 联动 里下载）。安装后：
+2. **安装桥接插件（推荐，适配 Zotero 7～10，1.0.7 起自动更新）**：Zotero → 工具 → 插件 → 齿轮 →「从文件安装插件…」，选择 `public/focus-reader-bridge.xpi`（装过旧版请先移除）（也可在阅读器 设置 → Zotero 联动 里下载）。安装后：
    - 条目右键菜单出现「在 Focus Reader 中阅读」；
    - 在阅读器里新建 / 修改 / 删除标注，会实时写回 Zotero（就是 Zotero 原生标注，Zotero 自带阅读器里也能看到和编辑）；
    - 标注列表可「存为 Zotero 笔记」；
@@ -123,7 +123,9 @@ npm start
    - 1.0.5：改 PDF 文件名和 Zotero 标题、把本地 PDF 加进 Zotero（用已认出的 CSL 信息建条目，或让 Zotero 识别）、新建 / 改名 / 删除 / 移动 Zotero 分类、把文献拖到分类上移动（⌥ 复制）。
 3. 没装插件时，`⌘S` 会把新标注写进 Zotero 存储目录里的 PDF 文件，Zotero 会把它们显示为外部标注。
 
-插件源码在 `zotero-plugin/`，修改后运行 `npm run build:plugin` 重新打包。
+插件 1.0.7 起会自己更新：Zotero 定期读取 GitHub 上的 `zotero-plugin/updates.json`，从仓库的 Releases 下载新版。设置 → Zotero 联动里，已装的插件比阅读器附带的旧时会提示。
+
+插件源码在 `zotero-plugin/`。发布新版：`node tools/release-plugin.mjs 1.0.8`（改版本号、更新 updates.json、重新打包 public/focus-reader-bridge.xpi），提交后推送标签 `plugin-v1.0.8`，GitHub 的 “Zotero plugin release” 流程会自动发布。只改了插件代码、不发新版本时，已装的插件不会变。
 
 ## 编写扩展
 

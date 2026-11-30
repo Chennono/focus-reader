@@ -206,7 +206,7 @@ npm start</code></pre>
       </ol>
       <p>装了插件以后：在阅读器里新建、修改、删除的标注会<b>实时写回 Zotero</b>（就是 Zotero 原生标注，Zotero 自带阅读器里也能看到）；左侧栏“标注”里还可以一键“存为 Zotero 笔记”。</p>
       <div class="tip"><b>按作者、年份找文献：</b>书库右栏的 Zotero 搜索框可以直接写作者和年份，比如 <code>Granovetter 1973</code>，引用的写法也行：<code>(Lutter, 2015)</code>、<code>Menger et al. 2006</code>、<code>Bourdieu &amp; Passeron</code>；还可以加题目里的词。自己的文库里没有时，点“🌐 联网找”（或列表下面的按钮），会在 OpenAlex 和 Crossref 里按作者和年份找（支持 <code>Smith 2010-2015</code> 这样的年份范围），第一作者对上的、被引多的排在前面，并显示期刊分区和指标；点“加入 Zotero”会建好条目（放进当前选中的分类）并让 Zotero 自动找 PDF，找到了就能直接打开。</div>
-      <div class="tip"><b>插件版本：</b>当前版本 1.0.6（新增：把联网搜到的文献一键加进 Zotero；1.0.5 起：改 PDF 名字、把本地 PDF 加进 Zotero、管理分类和移动文献、让 Zotero 自动找 PDF），适配 Zotero 7 ～ 10。阅读器的服务需要开着，右键打开才会成功。装过旧版的，按上面的步骤再装一次新版即可覆盖（设置 → Zotero 联动 / 书库里会显示已安装的版本）。</div>
+      <div class="tip"><b>插件版本：</b>当前版本 1.0.7（1.0.7 起插件会自己更新：Zotero 定期检查，有新版就自动装上，不用再手动下载；1.0.6 起：把联网搜到的文献一键加进 Zotero；1.0.5 起：改 PDF 名字、把本地 PDF 加进 Zotero、管理分类和移动文献、让 Zotero 自动找 PDF），适配 Zotero 7 ～ 10。阅读器的服务需要开着，右键打开才会成功。装过 1.0.6 或更早版本的，按上面的步骤再装一次 1.0.7 即可覆盖，以后就会自动更新（设置 → Zotero 联动里会显示已安装的版本，旧了会提示）。</div>
       <h3>③ 群组文库</h3>
       <p>书库右栏 Zotero 顶部的下拉框可以切换 <b>我的文库</b> 和你加入的各个<b>群组文库</b>（有群组时才出现），分类、搜索都按所选文库。在 Zotero 里对群组条目点右键“在 Focus Reader 中阅读”也可以直接打开。标注同步到群组需要你在该群组有编辑权限；只有查看权限时，Zotero 里的标注只读显示，你的新标注保存在阅读器里（也可以 <kbd>⌘</kbd><kbd>S</kbd> 另存为带标注的 PDF）。</p>
       <h3>③ 给缺 PDF 的文献添加 PDF</h3>
@@ -439,7 +439,7 @@ npm start</code></pre>
       </details>
       <details>
         <summary>Zotero 提示插件不兼容</summary>
-        <p>请用最新的 <code>focus-reader-bridge.xpi</code>（1.0.6，支持 Zotero 7 ～ 10），在 Zotero 插件页面先移除旧版本再安装。</p>
+        <p>请用最新的 <code>focus-reader-bridge.xpi</code>（1.0.7 或更新，支持 Zotero 7 ～ 10），在 Zotero 插件页面先移除旧版本再安装。1.0.7 起插件会自己更新。</p>
       </details>
       <details>
         <summary>引用里认错了文献，或者认不出来</summary>

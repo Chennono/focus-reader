@@ -1,0 +1,36 @@
+name: Zotero plugin release
+
+# Push a tag like plugin-v1.0.8 (made with tools/release-plugin.mjs) to publish the plugin.
+# Installed copies find the new version through zotero-plugin/updates.json and update themselves.
+on:
+  push:
+    tags: ['plugin-v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check that the tag, manifest.json and updates.json agree
+        run: |
+          TAG="${GITHUB_REF_NAME#plugin-v}"
+          MANIFEST=$(node -p 'require("./zotero-plugin/manifest.json").version')
+          LATEST=$(node -p 'const u=require("./zotero-plugin/updates.json"); Object.values(u.addons)[0].updates[0].version')
+          echo "tag $TAG · manifest $MANIFEST · updates.json $LATEST"
+          if [ "$TAG" != "$MANIFEST" ] || [ "$TAG" != "$LATEST" ]; then
+            echo "::error::Versions differ. Run: node tools/release-plugin.mjs $TAG, commit, and tag again."
+            exit 1
+          fi
+      - name: Build the .xpi
+        run: cd zotero-plugin && zip -qr ../focus-reader-bridge.xpi manifest.json bootstrap.js
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" focus-reader-bridge.xpi \
+            --title "Zotero plugin ${GITHUB_REF_NAME#plugin-v}" \
+            --notes "Focus Reader Bridge for Zotero 7 and later. Installed copies update automatically; to install by hand, download focus-reader-bridge.xpi and use Zotero → Tools → Plugins → gear menu → Install Plugin From File…" \
+            --latest=false

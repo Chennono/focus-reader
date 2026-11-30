@@ -89,6 +89,9 @@ function fieldRow(f) {
 
 // ---------- 设置弹窗 ----------
 
+// a.b.c 形式的版本号：a 比 b 新时为 true
+const newerVersion = (a, b) => { if (!a || !b) return false; const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+
 export class SettingsModal {
   constructor() {
     this.el = $('#modal');
@@ -447,10 +450,11 @@ export class SettingsModal {
       line(z.running, z.running ? __('Zotero 正在运行') : __('Zotero 未运行')),
       line(z.localApi, z.localApi ? __('本地 API 已开启（可浏览文献、读取标注）') : __('本地 API 未开启')),
       line(z.plugin, z.plugin ? __`桥接插件已安装 ${z.pluginVersion || ''}（可双向同步标注、打开选中条目）` : __('桥接插件未安装')),
+      z.plugin && newerVersion(z.bundledPluginVersion, z.pluginVersion) ? line(false, __`有新版插件 ${z.bundledPluginVersion}：用下面的链接下载，在 Zotero 里再装一次（1.0.7 起插件会自己更新）`) : null,
     );
     box.append(h('div.note-box', { html: __`
       <b>1. 开启本地 API</b>：Zotero 7 → 设置 → 高级 → 勾选“允许此计算机上的其他应用程序与 Zotero 通信”。<br>
-      <b>2. 安装桥接插件（推荐）</b>：<a href="/focus-reader-bridge.xpi" download style="color:var(--accent)">下载 focus-reader-bridge.xpi</a>（1.0.6，适配 Zotero 7～10，支持群组文库，能给缺 PDF 的条目添加 / 自动找 PDF、改 PDF 名字、把本地 PDF 加进 Zotero、管理分类、把联网搜到的文献加进 Zotero；装过旧版的再装一次即可覆盖），在 Zotero → 工具 → 插件 → 齿轮菜单 → “从文件安装插件…”。如果装过旧版，先移除再装。<br>
+      <b>2. 安装桥接插件（推荐）</b>：<a href="/focus-reader-bridge.xpi" download style="color:var(--accent)">下载 focus-reader-bridge.xpi</a>（${z.bundledPluginVersion || ''}，适配 Zotero 7～10，支持群组文库，能给缺 PDF 的条目添加 / 自动找 PDF、改 PDF 名字、把本地 PDF 加进 Zotero、管理分类、把联网搜到的文献加进 Zotero；装过旧版的再装一次即可覆盖），在 Zotero → 工具 → 插件 → 齿轮菜单 → “从文件安装插件…”。如果装过旧版，先移除再装。<br>
       安装后：条目右键菜单出现“在 Focus Reader 中阅读”；在这里新建 / 修改 / 删除的标注会实时写回 Zotero（与 Zotero 自带阅读器里的标注互通）。<br>
       <b>未安装插件时</b>：Zotero 里的标注会以只读方式显示；${kb('⌘S')} 会把新标注写入 Zotero 存储里的 PDF 文件，Zotero 会把它们显示为“外部标注”。` }));
     const cfg = s?.config?.zotero || {};

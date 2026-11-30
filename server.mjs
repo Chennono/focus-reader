@@ -806,8 +806,15 @@ async function zplugin(cfg, p, body) {
   return j;
 }
 
+// 随阅读器附带的桥接插件版本（zotero-plugin/manifest.json），设置页用来提示“有新版插件”
+let bundledPlugin = null;
+async function bundledPluginVersion() {
+  bundledPlugin ??= fs.readFile(path.join(ROOT, 'zotero-plugin/manifest.json'), 'utf8').then((t) => JSON.parse(t).version, () => null);
+  return bundledPlugin;
+}
+
 async function zoteroStatus(cfg) {
-  const s = { running: false, localApi: false, plugin: false, pluginVersion: null };
+  const s = { running: false, localApi: false, plugin: false, pluginVersion: null, bundledPluginVersion: await bundledPluginVersion() };
   try {
     const ping = await zfetch(cfg, '/connector/ping', { timeout: 1500 });
     s.running = ping.ok;

@@ -67,7 +67,9 @@ Keys are stored only on your computer in `data/config.json` (file mode 600) and 
 1. In Zotero 7 or later: Settings → Advanced → enable "Allow other applications on this computer to communicate with Zotero". You can now browse and open your library from the reader's Library panel.
 2. Recommended: install the bridge plugin. In Zotero, Tools → Plugins → gear menu → Install Plugin From File…, and choose `public/focus-reader-bridge.xpi` (also downloadable from Settings → Zotero in the reader). It adds "Read in Focus Reader" to the item menu and syncs annotations both ways.
 
-The plugin source is in `zotero-plugin/`; rebuild it with `npm run build:plugin`.
+From version 1.0.7 the plugin updates itself: Zotero checks `zotero-plugin/updates.json` on GitHub and installs new versions from the repository's releases. Settings → Zotero also tells you when the installed plugin is older than the one shipped with the reader.
+
+The plugin source is in `zotero-plugin/`. To release a new version: `node tools/release-plugin.mjs 1.0.8` (sets the version, updates `updates.json`, rebuilds `public/focus-reader-bridge.xpi`), commit, then push a tag `plugin-v1.0.8`; the *Zotero plugin release* workflow publishes it.
 
 ## Privacy
 

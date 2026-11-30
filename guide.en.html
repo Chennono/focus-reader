@@ -206,7 +206,7 @@ npm start</code></pre>
       </ol>
       <p>With the plugin, annotations created, edited or deleted in the reader are <b>written back to Zotero in real time</b> (as native Zotero annotations, also visible in Zotero’s own reader), and the “Annotations” sidebar can “Save as Zotero note” in one click.</p>
       <div class="tip"><b>Finding papers by author and year:</b> the Zotero search box on the right of the Library accepts authors and years, e.g. <code>Granovetter 1973</code>, or citation forms such as <code>(Lutter, 2015)</code>, <code>Menger et al. 2006</code>, <code>Bourdieu &amp; Passeron</code>; you can add words from the title. If it isn’t in your library, click “🌐 Find online” (or the button below the list): it searches OpenAlex and Crossref by author and year (ranges like <code>Smith 2010-2015</code> work), ranks first-author matches and highly cited works first, and shows journal quartiles and metrics. “Add to Zotero” creates the item (in the selected collection) and lets Zotero find the PDF; once found, you can open it directly.</div>
-      <div class="tip"><b>Plugin version:</b> currently 1.0.6 (new: add papers found online to Zotero in one click; since 1.0.5: rename PDFs, add local PDFs to Zotero, manage collections and move items, let Zotero find PDFs), for Zotero 7–10. The reader’s service must be running for right-click opening to work. If you installed an older version, just install the new one the same way to replace it (Settings → Zotero integration / the Library show the installed version).</div>
+      <div class="tip"><b>Plugin version:</b> currently 1.0.7 (from 1.0.7 the plugin updates itself: Zotero checks for new versions and installs them, so you no longer download it by hand; since 1.0.6: add papers found online to Zotero in one click; since 1.0.5: rename PDFs, add local PDFs to Zotero, manage collections and move items, let Zotero find PDFs), for Zotero 7–10. The reader’s service must be running for right-click opening to work. If you have 1.0.6 or earlier, install 1.0.7 once the same way to replace it; after that it updates automatically (Settings → Zotero integration shows the installed version and tells you when it is out of date).</div>
       <h3>③ Group libraries</h3>
       <p>The drop-down at the top of the Zotero column in the Library switches between <b>My Library</b> and the <b>group libraries</b> you belong to (it only appears if you have groups); collections and search follow the selected library. Right-clicking a group item in Zotero → “Read in Focus Reader” opens it directly too. Syncing annotations to a group requires edit permission in that group; with view-only permission, Zotero annotations are shown read-only and your new annotations stay in the reader (you can also save an annotated PDF with <kbd>⌘</kbd><kbd>S</kbd>).</p>
       <h3>④ Adding a PDF to items that have none</h3>
@@ -439,7 +439,7 @@ npm start</code></pre>
       </details>
       <details>
         <summary>Zotero says the plugin is incompatible</summary>
-        <p>Use the latest <code>focus-reader-bridge.xpi</code> (1.0.6, for Zotero 7–10); remove the old version on Zotero’s plugin page before installing.</p>
+        <p>Use the latest <code>focus-reader-bridge.xpi</code> (1.0.7 or later, for Zotero 7–10); remove the old version on Zotero’s plugin page before installing. From 1.0.7 the plugin updates itself.</p>
       </details>
       <details>
         <summary>“Cite” identified the wrong paper, or none at all</summary>
