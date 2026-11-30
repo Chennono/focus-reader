@@ -44,7 +44,7 @@ You need [Node.js](https://nodejs.org/) 20 or later (free; choose the LTS versio
 | **Windows** 10 / 11 | [FocusReader-Windows.zip](https://github.com/Chennono/focus-reader/releases/latest/download/FocusReader-Windows.zip) | Double-click `Windows-Install.bat`. If Windows warns about an unknown publisher, click **Run** (or **More info → Run anyway**): the scripts aren't code-signed. Unblocking the zip first (right-click → Properties → Unblock) avoids the warning. |
 | **Linux** | [FocusReader-Linux.zip](https://github.com/Chennono/focus-reader/releases/latest/download/FocusReader-Linux.zip) | Run `bash Linux-Install.sh` in a terminal |
 
-The reader then starts at login and opens from its own icon. When a new version is released, the reader shows a notice and can update itself in one click (Settings → Updates). Everything else is in the user guide, which comes with the download (`guide.en.html`, `guide.fr.html`, `使用说明.html`) and opens from Settings in the app.
+The reader then starts at login and opens from its own icon. When a new version is released, the reader shows a notice and can update itself in one click (Settings → Updates). If you install a new download in another folder, the installer finds the old one and offers to copy your data over. Everything else is in the user guide, which comes with the download (`guide.en.html`, `guide.fr.html`, `使用说明.html`) and opens from Settings in the app.
 
 ## More details
 

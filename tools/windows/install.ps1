@@ -30,12 +30,31 @@ Write-Host "Node.js $version OK"
 # 2. 从网上下载、解压的文件带有“来自其他计算机”的标记，解除后脚本才能正常运行
 Get-ChildItem -LiteralPath $Root -Recurse -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue
 
-# 3. 依赖
+# 3. 以前在别的文件夹装过：先停掉正在运行的旧版本（不然要重启电脑才换成新版本），
+#    再问要不要把旧的阅读数据（data 文件夹）复制过来。旧位置从以前生成的快捷方式里读。
+$oldShell = New-Object -ComObject WScript.Shell
+$old = @()
+foreach ($lnk in @((Join-Path ([Environment]::GetFolderPath('Startup')) 'Focus Reader Server.lnk'), (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Focus Reader.lnk'), (Join-Path ([Environment]::GetFolderPath('Programs')) 'Focus Reader.lnk'))) {
+  if (Test-Path -LiteralPath $lnk) {
+    $wd = $oldShell.CreateShortcut($lnk).WorkingDirectory
+    if ($wd) { $old += $wd }
+  }
+}
+if ($old.Count -gt 0) {
+  Get-CimInstance Win32_Process -Filter "Name='node.exe'" |
+    Where-Object { $_.CommandLine -like '*server.mjs*' } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+  Start-Sleep -Milliseconds 800
+  $env:FR_UI_LANG = $UiLang
+  & node.exe (Join-Path $Root 'tools\migrate-data.mjs') $Root @old
+}
+
+# 4. 依赖
 Say (T '正在安装依赖（第一次约 1–2 分钟，需要联网）…' 'Installing dependencies (1–2 minutes the first time; needs internet)…')
 & npm.cmd install --no-audit --no-fund
 if ($LASTEXITCODE -ne 0) { Say (T '依赖安装失败，请检查网络后重新双击“Windows-Install.bat”。' 'Installing dependencies failed. Check your connection and double-click Windows-Install.bat again.'); Done 1 }
 
-# 4. 快捷方式：都通过 wscript 运行 .vbs，这样不会弹出黑色命令行窗口
+# 5. 快捷方式：都通过 wscript 运行 .vbs，这样不会弹出黑色命令行窗口
 $wscript = Join-Path $env:WINDIR 'System32\wscript.exe'
 $icon = Join-Path $Root 'public\icons\FocusReader.ico'
 $shell = New-Object -ComObject WScript.Shell

@@ -30,15 +30,25 @@ echo "Node.js $(node -v) ✓"
 xattr -dr com.apple.quarantine "$DIR" 2>/dev/null
 chmod +x "$DIR"/*.command "$DIR"/tools/*.sh 2>/dev/null
 
-# 3. 依赖
+# 3. 以前在别的文件夹装过：先停掉正在运行的旧版本，再问要不要把旧的阅读数据（data 文件夹）复制过来
+OLD1=$(/usr/libexec/PlistBuddy -c "Print :WorkingDirectory" "$HOME/Library/LaunchAgents/com.focusreader.server.plist" 2>/dev/null)
+OLD2=$(grep -m1 '^DIR="' "$HOME/Applications/Focus Reader.app/Contents/MacOS/FocusReader" 2>/dev/null | cut -d'"' -f2)
+if [ -n "$OLD1$OLD2" ]; then
+  launchctl bootout "gui/$(id -u)/com.focusreader.server" 2>/dev/null
+  OLDPID=$(lsof -ti tcp:8765 -sTCP:LISTEN 2>/dev/null)
+  if [ -n "$OLDPID" ] && ps -o command= -p "$OLDPID" | grep -q "server.mjs"; then kill "$OLDPID"; sleep 1; fi
+  FR_UI_LANG="$UI_LANG" node "$DIR/tools/migrate-data.mjs" "$DIR" "$OLD1" "$OLD2"
+fi
+
+# 4. 依赖
 say "$(t "正在安装依赖（第一次约 1 分钟，需要联网）…" "Installing dependencies (about a minute the first time; needs internet)…")"
 npm install --no-audit --no-fund || { echo "$(t "依赖安装失败，请检查网络后重试。" "Installing dependencies failed. Check your connection and try again.")"; pause_exit 1; }
 
-# 4. 登录后自动运行
+# 5. 登录后自动运行
 say "$(t "设为登录后自动运行…" "Starting Focus Reader at login…")"
 NO_OPEN=1 "$DIR/Mac-Enable-Autostart.command" < /dev/null || pause_exit 1
 
-# 5. 应用程序里的 Focus Reader（可拖到程序坞）
+# 6. 应用程序里的 Focus Reader（可拖到程序坞）
 say "$(t "生成应用图标…" "Creating the app…")"
 "$DIR/tools/make-app.sh" || pause_exit 1
 

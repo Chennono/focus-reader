@@ -16,6 +16,16 @@ if [ "$MAJOR" -lt 20 ]; then say "$(t "Node.js 版本太旧（$(node -v)），�
 echo "Node.js $(node -v) ✓"
 chmod +x "$DIR"/*.sh "$DIR"/tools/linux/*.sh 2>/dev/null
 
+# 以前在别的文件夹装过：先停掉正在运行的旧版本，再问要不要把旧的阅读数据（data 文件夹）复制过来
+OLD1=$(sed -n 's/^WorkingDirectory=//p' ~/.config/systemd/user/focus-reader.service 2>/dev/null | head -1)
+OLD2=$(sed -n 's|^Exec="\(.*\)/tools/linux/open.sh".*|\1|p' ~/.local/share/applications/focus-reader.desktop 2>/dev/null | head -1)
+OLD3=$(sed -n "s|^Exec=sh -c 'cd \"\([^\"]*\)\".*|\1|p" ~/.config/autostart/focus-reader-server.desktop 2>/dev/null | head -1)
+if [ -n "$OLD1$OLD2$OLD3" ]; then
+  systemctl --user stop focus-reader.service 2>/dev/null
+  pkill -f "node .*server.mjs" 2>/dev/null && sleep 1
+  FR_UI_LANG="$UI_LANG" node "$DIR/tools/migrate-data.mjs" "$DIR" "$OLD1" "$OLD2" "$OLD3"
+fi
+
 say "$(t "正在安装依赖（第一次约 1–2 分钟，需要联网）…" "Installing dependencies (1–2 minutes the first time; needs internet)…")"
 npm install --no-audit --no-fund || { say "$(t "依赖安装失败，请检查网络后重试。" "Installing dependencies failed. Check your connection and try again.")"; exit 1; }
 
@@ -39,7 +49,8 @@ StandardError=append:$DIR/data/server.log
 WantedBy=default.target
 EOF
   systemctl --user daemon-reload
-  systemctl --user enable --now focus-reader.service
+  systemctl --user enable focus-reader.service
+  systemctl --user restart focus-reader.service  # 已经在运行的旧版本也换成这次安装的
 else
   # 没有 systemd：用桌面环境的“开机自启”
   mkdir -p ~/.config/autostart
