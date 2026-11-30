@@ -52,6 +52,27 @@ The full user guide is in [guide.en.html](guide.en.html) (also [French](guide.fr
 - The Kokoro voices (about 350 MB, downloaded on request) work on all three systems through sherpa-onnx.
 - The author develops and uses the reader on macOS. Windows and Linux are supported and checked in CI, but have had less real-world use; bug reports are welcome.
 
+## Keyboard shortcuts
+
+| Action | Mac | Windows / Linux |
+| --- | --- | --- |
+| Toggle focus | `F` | `F` |
+| Sentence / line mode | `L` | `L` |
+| Next / previous sentence (line) | `↓` `↑` or `J` `K`, click, two-finger swipe | `↓` `↑` or `J` `K`, click |
+| Next / previous page | `→` `←` | `→` `←` |
+| Autoplay / pause · speed | `Space` · `[` `]` | `Space` · `[` `]` |
+| Scroll freely while focusing | hold `⌥` and swipe | hold `Alt` and scroll |
+| Zoom | `⌘+` / `⌘−`, pinch | `Ctrl+` / `Ctrl−` |
+| Highlight / underline / comment (after selecting) | `H` / `U` / `C` | `H` / `U` / `C` |
+| Translate / ask AI (after selecting) | `T` / `A`, or long-press a word | `T` / `A` |
+| Sticky note | `N` | `N` |
+| Day / night | `D` | `D` |
+| Save annotations into the PDF / save as | `⌘S` / `⇧⌘S` | `Ctrl+S` / `Ctrl+Shift+S` |
+| Open PDF · sidebar · notebook · ask AI · settings | `⌘O` · `⌘B` · `⌘E` · `⌘J` · `⌘,` | `Ctrl+O` · `Ctrl+B` · `Ctrl+E` · `Ctrl+J` · `Ctrl+,` |
+| Search commands and papers | `⌘K` | `Ctrl+K` |
+
+The full list is in Settings → Keyboard shortcuts, which shows Ctrl automatically on Windows and Linux. Trackpad gestures (swipe between lines, pinch to zoom) are designed for the Mac trackpad; on other systems they depend on the trackpad driver.
+
 ## Set up AI
 
 Settings → **AI models**. Pick one or more:

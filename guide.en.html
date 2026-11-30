@@ -44,6 +44,8 @@
   table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
   th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { color: var(--muted); font-weight: 600; }
+  /* 窄屏（手机）：表格自己左右滑动，不把整页撑宽 */
+  @media (max-width: 640px) { table { display: block; overflow-x: auto; } td kbd { white-space: nowrap; } }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 10px 0; }
   .feat { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
   .feat b { display: block; margin-bottom: 2px; }
@@ -372,26 +374,27 @@ npm start</code></pre>
     <section id="keys">
       <h2><span class="n">8</span>Shortcuts and gestures</h2>
       <table>
-        <tr><th>Action</th><th>How</th></tr>
-        <tr><td>Toggle focus</td><td><kbd>F</kbd></td></tr>
-        <tr><td>Sentence / line</td><td><kbd>L</kbd> · bottom bar <b>Sentence | Line</b></td></tr>
-        <tr><td>Next / previous sentence (line in line mode)</td><td><kbd>↓</kbd> <kbd>↑</kbd> (or <kbd>J</kbd> <kbd>K</kbd>) · click · two-finger swipe up / down on the trackpad</td></tr>
-        <tr><td>Next / previous page</td><td><kbd>→</kbd> <kbd>←</kbd> · two-finger swipe left / right</td></tr>
-        <tr><td>Autoplay / pause</td><td><kbd>Space</kbd>; <kbd>[</kbd> <kbd>]</kbd> to change speed</td></tr>
-        <tr><td>Scroll freely while focusing</td><td>hold <kbd>⌥</kbd> and swipe</td></tr>
-        <tr><td>Zoom</td><td><kbd>⌘</kbd><kbd>+</kbd> / <kbd>⌘</kbd><kbd>−</kbd> · pinch on the trackpad</td></tr>
-        <tr><td>Highlight / underline / comment</td><td><kbd>H</kbd> / <kbd>U</kbd> / <kbd>C</kbd> after selecting</td></tr>
-        <tr><td>Translate / Ask AI</td><td><kbd>T</kbd> / <kbd>A</kbd> after selecting · long-press a word</td></tr>
-        <tr><td>Open the markup bar</td><td>select text · <b>right-click</b> on text</td></tr>
-        <tr><td>Read the selected word / sentence aloud</td><td><kbd>S</kbd> after selecting (press again to stop)</td></tr>
-        <tr><td>Excerpt to note · open notebook</td><td><kbd>E</kbd> after selecting · <kbd>⌘</kbd><kbd>E</kbd></td></tr>
-        <tr><td>Sticky note</td><td><kbd>N</kbd></td></tr>
-        <tr><td>Day / night</td><td><kbd>D</kbd></td></tr>
-        <tr><td>Save annotations / save as</td><td><kbd>⌘</kbd><kbd>S</kbd> / <kbd>⇧</kbd><kbd>⌘</kbd><kbd>S</kbd></td></tr>
-        <tr><td>Open PDF · sidebar · Ask AI · settings</td><td><kbd>⌘</kbd><kbd>O</kbd> · <kbd>⌘</kbd><kbd>B</kbd> · <kbd>⌘</kbd><kbd>J</kbd> · <kbd>⌘</kbd><kbd>,</kbd></td></tr>
-        <tr><td>Read current sentence aloud (read-aloud extension)</td><td><kbd>R</kbd>; with the toolbar speaker on, autoplay reads as it goes</td></tr>
-        <tr><td>Close pop-up / pause</td><td><kbd>Esc</kbd></td></tr>
+        <tr><th>Action</th><th>Mac</th><th>Windows / Linux</th></tr>
+        <tr><td>Toggle focus</td><td colspan="2"><kbd>F</kbd></td></tr>
+        <tr><td>Sentence / line</td><td colspan="2"><kbd>L</kbd> · bottom bar <b>Sentence | Line</b></td></tr>
+        <tr><td>Next / previous sentence (line in line mode)</td><td colspan="2"><kbd>↓</kbd> <kbd>↑</kbd> (or <kbd>J</kbd> <kbd>K</kbd>) · click · two-finger swipe up / down on the trackpad</td></tr>
+        <tr><td>Next / previous page</td><td colspan="2"><kbd>→</kbd> <kbd>←</kbd> · two-finger swipe left / right</td></tr>
+        <tr><td>Autoplay / pause</td><td colspan="2"><kbd>Space</kbd>; <kbd>[</kbd> <kbd>]</kbd> to change speed</td></tr>
+        <tr><td>Scroll freely while focusing</td><td>hold <kbd>⌥</kbd> and swipe</td><td>hold <kbd>Alt</kbd> and swipe</td></tr>
+        <tr><td>Zoom</td><td><kbd>⌘</kbd><kbd>+</kbd> / <kbd>⌘</kbd><kbd>−</kbd> · pinch on the trackpad</td><td><kbd>Ctrl</kbd><kbd>+</kbd> / <kbd>Ctrl</kbd><kbd>−</kbd> · pinch on the trackpad</td></tr>
+        <tr><td>Highlight / underline / comment</td><td colspan="2"><kbd>H</kbd> / <kbd>U</kbd> / <kbd>C</kbd> after selecting</td></tr>
+        <tr><td>Translate / Ask AI</td><td colspan="2"><kbd>T</kbd> / <kbd>A</kbd> after selecting · long-press a word</td></tr>
+        <tr><td>Open the markup bar</td><td colspan="2">select text · <b>right-click</b> on text</td></tr>
+        <tr><td>Read the selected word / sentence aloud</td><td colspan="2"><kbd>S</kbd> after selecting (press again to stop)</td></tr>
+        <tr><td>Excerpt to note · open notebook</td><td><kbd>E</kbd> after selecting · <kbd>⌘</kbd><kbd>E</kbd></td><td><kbd>E</kbd> after selecting · <kbd>Ctrl</kbd><kbd>E</kbd></td></tr>
+        <tr><td>Sticky note</td><td colspan="2"><kbd>N</kbd></td></tr>
+        <tr><td>Day / night</td><td colspan="2"><kbd>D</kbd></td></tr>
+        <tr><td>Save annotations / save as</td><td><kbd>⌘</kbd><kbd>S</kbd> / <kbd>⇧</kbd><kbd>⌘</kbd><kbd>S</kbd></td><td><kbd>Ctrl</kbd><kbd>S</kbd> / <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>S</kbd></td></tr>
+        <tr><td>Open PDF · sidebar · Ask AI · settings</td><td><kbd>⌘</kbd><kbd>O</kbd> · <kbd>⌘</kbd><kbd>B</kbd> · <kbd>⌘</kbd><kbd>J</kbd> · <kbd>⌘</kbd><kbd>,</kbd></td><td><kbd>Ctrl</kbd><kbd>O</kbd> · <kbd>Ctrl</kbd><kbd>B</kbd> · <kbd>Ctrl</kbd><kbd>J</kbd> · <kbd>Ctrl</kbd><kbd>,</kbd></td></tr>
+        <tr><td>Read current sentence aloud (read-aloud extension)</td><td colspan="2"><kbd>R</kbd>; with the toolbar speaker on, autoplay reads as it goes</td></tr>
+        <tr><td>Close pop-up / pause</td><td colspan="2"><kbd>Esc</kbd></td></tr>
       </table>
+      <div class="tip"><b>Windows / Linux:</b> use <kbd>Ctrl</kbd> for ⌘, <kbd>Alt</kbd> for ⌥ and <kbd>Shift</kbd> for ⇧. The same applies to ⌘ shortcuts mentioned elsewhere in this guide; on Windows and Linux the reader’s own tooltips already show Ctrl. Trackpad gestures are described for the Mac; on other systems they depend on the trackpad driver.</div>
       <div class="tip"><b>Gesture tip:</b> in “One line per swipe” mode a light flick is enough; to move faster continuously, switch to “Move continuously with swipe distance” under Settings → Trackpad gestures and adjust the sensitivity.</div>
     </section>
 

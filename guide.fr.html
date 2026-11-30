@@ -44,6 +44,8 @@
   table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
   th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { color: var(--muted); font-weight: 600; }
+  /* 窄屏（手机）：表格自己左右滑动，不把整页撑宽 */
+  @media (max-width: 640px) { table { display: block; overflow-x: auto; } td kbd { white-space: nowrap; } }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 10px 0; }
   .feat { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
   .feat b { display: block; margin-bottom: 2px; }
@@ -372,26 +374,27 @@ npm start</code></pre>
     <section id="keys">
       <h2><span class="n">8</span>Raccourcis et gestes</h2>
       <table>
-        <tr><th>Action</th><th>Comment</th></tr>
-        <tr><td>Activer / désactiver le focus</td><td><kbd>F</kbd></td></tr>
-        <tr><td>Phrase / ligne</td><td><kbd>L</kbd> · barre du bas <b>Phrase | Ligne</b></td></tr>
-        <tr><td>Phrase suivante / précédente (ligne en mode ligne)</td><td><kbd>↓</kbd> <kbd>↑</kbd> (ou <kbd>J</kbd> <kbd>K</kbd>) · clic · balayage vertical à deux doigts sur le trackpad</td></tr>
-        <tr><td>Page suivante / précédente</td><td><kbd>→</kbd> <kbd>←</kbd> · balayage horizontal à deux doigts</td></tr>
-        <tr><td>Lecture automatique / pause</td><td><kbd>Espace</kbd> ; <kbd>[</kbd> <kbd>]</kbd> pour la vitesse</td></tr>
-        <tr><td>Défiler librement en mode focus</td><td>maintenir <kbd>⌥</kbd> et balayer</td></tr>
-        <tr><td>Zoom</td><td><kbd>⌘</kbd><kbd>+</kbd> / <kbd>⌘</kbd><kbd>−</kbd> · pincer sur le trackpad</td></tr>
-        <tr><td>Surligner / souligner / commenter</td><td><kbd>H</kbd> / <kbd>U</kbd> / <kbd>C</kbd> après sélection</td></tr>
-        <tr><td>Traduire / demander à l’IA</td><td><kbd>T</kbd> / <kbd>A</kbd> après sélection · appui long sur un mot</td></tr>
-        <tr><td>Ouvrir la barre d’annotation</td><td>sélectionner du texte · <b>clic droit</b> sur le texte</td></tr>
-        <tr><td>Lire à voix haute le mot / la phrase sélectionnés</td><td><kbd>S</kbd> après sélection (appuyez à nouveau pour arrêter)</td></tr>
-        <tr><td>Extraire vers une note · ouvrir le carnet</td><td><kbd>E</kbd> après sélection · <kbd>⌘</kbd><kbd>E</kbd></td></tr>
-        <tr><td>Note</td><td><kbd>N</kbd></td></tr>
-        <tr><td>Jour / nuit</td><td><kbd>D</kbd></td></tr>
-        <tr><td>Enregistrer les annotations / enregistrer sous</td><td><kbd>⌘</kbd><kbd>S</kbd> / <kbd>⇧</kbd><kbd>⌘</kbd><kbd>S</kbd></td></tr>
-        <tr><td>Ouvrir un PDF · panneau latéral · IA · réglages</td><td><kbd>⌘</kbd><kbd>O</kbd> · <kbd>⌘</kbd><kbd>B</kbd> · <kbd>⌘</kbd><kbd>J</kbd> · <kbd>⌘</kbd><kbd>,</kbd></td></tr>
-        <tr><td>Lire la phrase en cours (extension de lecture)</td><td><kbd>R</kbd> ; avec le haut-parleur de la barre d’outils activé, la lecture automatique lit en avançant</td></tr>
-        <tr><td>Fermer la fenêtre / pause</td><td><kbd>Échap</kbd></td></tr>
+        <tr><th>Action</th><th>Mac</th><th>Windows / Linux</th></tr>
+        <tr><td>Activer / désactiver le focus</td><td colspan="2"><kbd>F</kbd></td></tr>
+        <tr><td>Phrase / ligne</td><td colspan="2"><kbd>L</kbd> · barre du bas <b>Phrase | Ligne</b></td></tr>
+        <tr><td>Phrase suivante / précédente (ligne en mode ligne)</td><td colspan="2"><kbd>↓</kbd> <kbd>↑</kbd> (ou <kbd>J</kbd> <kbd>K</kbd>) · clic · balayage vertical à deux doigts sur le trackpad</td></tr>
+        <tr><td>Page suivante / précédente</td><td colspan="2"><kbd>→</kbd> <kbd>←</kbd> · balayage horizontal à deux doigts</td></tr>
+        <tr><td>Lecture automatique / pause</td><td colspan="2"><kbd>Espace</kbd> ; <kbd>[</kbd> <kbd>]</kbd> pour la vitesse</td></tr>
+        <tr><td>Défiler librement en mode focus</td><td>maintenir <kbd>⌥</kbd> et balayer</td><td>maintenir <kbd>Alt</kbd> et balayer</td></tr>
+        <tr><td>Zoom</td><td><kbd>⌘</kbd><kbd>+</kbd> / <kbd>⌘</kbd><kbd>−</kbd> · pincer sur le trackpad</td><td><kbd>Ctrl</kbd><kbd>+</kbd> / <kbd>Ctrl</kbd><kbd>−</kbd> · pincer sur le trackpad</td></tr>
+        <tr><td>Surligner / souligner / commenter</td><td colspan="2"><kbd>H</kbd> / <kbd>U</kbd> / <kbd>C</kbd> après sélection</td></tr>
+        <tr><td>Traduire / demander à l’IA</td><td colspan="2"><kbd>T</kbd> / <kbd>A</kbd> après sélection · appui long sur un mot</td></tr>
+        <tr><td>Ouvrir la barre d’annotation</td><td colspan="2">sélectionner du texte · <b>clic droit</b> sur le texte</td></tr>
+        <tr><td>Lire à voix haute le mot / la phrase sélectionnés</td><td colspan="2"><kbd>S</kbd> après sélection (appuyez à nouveau pour arrêter)</td></tr>
+        <tr><td>Extraire vers une note · ouvrir le carnet</td><td><kbd>E</kbd> après sélection · <kbd>⌘</kbd><kbd>E</kbd></td><td><kbd>E</kbd> après sélection · <kbd>Ctrl</kbd><kbd>E</kbd></td></tr>
+        <tr><td>Note</td><td colspan="2"><kbd>N</kbd></td></tr>
+        <tr><td>Jour / nuit</td><td colspan="2"><kbd>D</kbd></td></tr>
+        <tr><td>Enregistrer les annotations / enregistrer sous</td><td><kbd>⌘</kbd><kbd>S</kbd> / <kbd>⇧</kbd><kbd>⌘</kbd><kbd>S</kbd></td><td><kbd>Ctrl</kbd><kbd>S</kbd> / <kbd>Ctrl</kbd><kbd>Maj</kbd><kbd>S</kbd></td></tr>
+        <tr><td>Ouvrir un PDF · panneau latéral · IA · réglages</td><td><kbd>⌘</kbd><kbd>O</kbd> · <kbd>⌘</kbd><kbd>B</kbd> · <kbd>⌘</kbd><kbd>J</kbd> · <kbd>⌘</kbd><kbd>,</kbd></td><td><kbd>Ctrl</kbd><kbd>O</kbd> · <kbd>Ctrl</kbd><kbd>B</kbd> · <kbd>Ctrl</kbd><kbd>J</kbd> · <kbd>Ctrl</kbd><kbd>,</kbd></td></tr>
+        <tr><td>Lire la phrase en cours (extension de lecture)</td><td colspan="2"><kbd>R</kbd> ; avec le haut-parleur de la barre d’outils activé, la lecture automatique lit en avançant</td></tr>
+        <tr><td>Fermer la fenêtre / pause</td><td colspan="2"><kbd>Échap</kbd></td></tr>
       </table>
+      <div class="tip"><b>Windows / Linux :</b> remplacez ⌘ par <kbd>Ctrl</kbd>, ⌥ par <kbd>Alt</kbd> et ⇧ par <kbd>Maj</kbd>. Cela vaut aussi pour les raccourcis ⌘ cités ailleurs dans ce guide ; sous Windows et Linux, les infobulles du lecteur affichent déjà Ctrl. Les gestes du trackpad sont décrits pour le Mac ; sur les autres systèmes, ils dépendent du pilote du trackpad.</div>
       <div class="tip"><b>Astuce pour les gestes :</b> en mode « Une ligne par balayage », un léger mouvement suffit ; pour avancer plus vite en continu, choisissez « Avancer en continu selon la distance de balayage » dans Réglages → Gestes du trackpad et ajustez la sensibilité.</div>
     </section>
 

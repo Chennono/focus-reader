@@ -44,6 +44,8 @@
   table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
   th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { color: var(--muted); font-weight: 600; }
+  /* 窄屏（手机）：表格自己左右滑动，不把整页撑宽 */
+  @media (max-width: 640px) { table { display: block; overflow-x: auto; } td kbd { white-space: nowrap; } }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 10px 0; }
   .feat { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
   .feat b { display: block; margin-bottom: 2px; }
@@ -372,26 +374,27 @@ npm start</code></pre>
     <section id="keys">
       <h2><span class="n">8</span>快捷键与手势</h2>
       <table>
-        <tr><th>操作</th><th>方式</th></tr>
-        <tr><td>开关聚焦</td><td><kbd>F</kbd></td></tr>
-        <tr><td>逐句 / 逐行切换</td><td><kbd>L</kbd> · 底部栏 <b>句 | 行</b></td></tr>
-        <tr><td>下一句 / 上一句（逐行时为行）</td><td><kbd>↓</kbd> <kbd>↑</kbd>（或 <kbd>J</kbd> <kbd>K</kbd>）· 点击 · 触摸板双指上下滑</td></tr>
-        <tr><td>下一页 / 上一页</td><td><kbd>→</kbd> <kbd>←</kbd> · 触摸板双指左右滑</td></tr>
-        <tr><td>自动播放 / 暂停</td><td><kbd>空格</kbd>；<kbd>[</kbd> <kbd>]</kbd> 调速</td></tr>
-        <tr><td>聚焦时自由滚动</td><td>按住 <kbd>⌥</kbd> 再滑动</td></tr>
-        <tr><td>缩放</td><td><kbd>⌘</kbd><kbd>+</kbd> / <kbd>⌘</kbd><kbd>−</kbd> · 触摸板捏合</td></tr>
-        <tr><td>高亮 / 下划线 / 评论</td><td>选中后 <kbd>H</kbd> / <kbd>U</kbd> / <kbd>C</kbd></td></tr>
-        <tr><td>翻译 / 问 AI</td><td>选中后 <kbd>T</kbd> / <kbd>A</kbd> · 长按单词</td></tr>
-        <tr><td>打开标记栏</td><td>选中文字 · 在文字上<b>右键</b></td></tr>
-        <tr><td>朗读选中的词 / 句子</td><td>选中后 <kbd>S</kbd>（再按一次停止）</td></tr>
-        <tr><td>摘录到笔记 · 打开笔记本</td><td>选中后 <kbd>E</kbd> · <kbd>⌘</kbd><kbd>E</kbd></td></tr>
-        <tr><td>便签</td><td><kbd>N</kbd></td></tr>
-        <tr><td>日间 / 夜间</td><td><kbd>D</kbd></td></tr>
-        <tr><td>保存标注 / 另存为</td><td><kbd>⌘</kbd><kbd>S</kbd> / <kbd>⇧</kbd><kbd>⌘</kbd><kbd>S</kbd></td></tr>
-        <tr><td>打开 PDF · 侧栏 · 问 AI · 设置</td><td><kbd>⌘</kbd><kbd>O</kbd> · <kbd>⌘</kbd><kbd>B</kbd> · <kbd>⌘</kbd><kbd>J</kbd> · <kbd>⌘</kbd><kbd>,</kbd></td></tr>
-        <tr><td>朗读当前句（朗读扩展）</td><td><kbd>R</kbd>；工具栏喇叭开启后，自动播放会边读边走</td></tr>
-        <tr><td>关闭弹出层 / 暂停</td><td><kbd>Esc</kbd></td></tr>
+        <tr><th>操作</th><th>Mac</th><th>Windows / Linux</th></tr>
+        <tr><td>开关聚焦</td><td colspan="2"><kbd>F</kbd></td></tr>
+        <tr><td>逐句 / 逐行切换</td><td colspan="2"><kbd>L</kbd> · 底部栏 <b>句 | 行</b></td></tr>
+        <tr><td>下一句 / 上一句（逐行时为行）</td><td colspan="2"><kbd>↓</kbd> <kbd>↑</kbd>（或 <kbd>J</kbd> <kbd>K</kbd>）· 点击 · 触摸板双指上下滑</td></tr>
+        <tr><td>下一页 / 上一页</td><td colspan="2"><kbd>→</kbd> <kbd>←</kbd> · 触摸板双指左右滑</td></tr>
+        <tr><td>自动播放 / 暂停</td><td colspan="2"><kbd>空格</kbd>；<kbd>[</kbd> <kbd>]</kbd> 调速</td></tr>
+        <tr><td>聚焦时自由滚动</td><td>按住 <kbd>⌥</kbd> 再滑动</td><td>按住 <kbd>Alt</kbd> 再滑动</td></tr>
+        <tr><td>缩放</td><td><kbd>⌘</kbd><kbd>+</kbd> / <kbd>⌘</kbd><kbd>−</kbd> · 触摸板捏合</td><td><kbd>Ctrl</kbd><kbd>+</kbd> / <kbd>Ctrl</kbd><kbd>−</kbd> · 触摸板捏合</td></tr>
+        <tr><td>高亮 / 下划线 / 评论</td><td colspan="2">选中后 <kbd>H</kbd> / <kbd>U</kbd> / <kbd>C</kbd></td></tr>
+        <tr><td>翻译 / 问 AI</td><td colspan="2">选中后 <kbd>T</kbd> / <kbd>A</kbd> · 长按单词</td></tr>
+        <tr><td>打开标记栏</td><td colspan="2">选中文字 · 在文字上<b>右键</b></td></tr>
+        <tr><td>朗读选中的词 / 句子</td><td colspan="2">选中后 <kbd>S</kbd>（再按一次停止）</td></tr>
+        <tr><td>摘录到笔记 · 打开笔记本</td><td>选中后 <kbd>E</kbd> · <kbd>⌘</kbd><kbd>E</kbd></td><td>选中后 <kbd>E</kbd> · <kbd>Ctrl</kbd><kbd>E</kbd></td></tr>
+        <tr><td>便签</td><td colspan="2"><kbd>N</kbd></td></tr>
+        <tr><td>日间 / 夜间</td><td colspan="2"><kbd>D</kbd></td></tr>
+        <tr><td>保存标注 / 另存为</td><td><kbd>⌘</kbd><kbd>S</kbd> / <kbd>⇧</kbd><kbd>⌘</kbd><kbd>S</kbd></td><td><kbd>Ctrl</kbd><kbd>S</kbd> / <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>S</kbd></td></tr>
+        <tr><td>打开 PDF · 侧栏 · 问 AI · 设置</td><td><kbd>⌘</kbd><kbd>O</kbd> · <kbd>⌘</kbd><kbd>B</kbd> · <kbd>⌘</kbd><kbd>J</kbd> · <kbd>⌘</kbd><kbd>,</kbd></td><td><kbd>Ctrl</kbd><kbd>O</kbd> · <kbd>Ctrl</kbd><kbd>B</kbd> · <kbd>Ctrl</kbd><kbd>J</kbd> · <kbd>Ctrl</kbd><kbd>,</kbd></td></tr>
+        <tr><td>朗读当前句（朗读扩展）</td><td colspan="2"><kbd>R</kbd>；工具栏喇叭开启后，自动播放会边读边走</td></tr>
+        <tr><td>关闭弹出层 / 暂停</td><td colspan="2"><kbd>Esc</kbd></td></tr>
       </table>
+      <div class="tip"><b>Windows / Linux：</b>⌘ 换成 <kbd>Ctrl</kbd>，⌥ 换成 <kbd>Alt</kbd>，⇧ 换成 <kbd>Shift</kbd>。使用说明其他地方写的 ⌘ 快捷键也照此换算；阅读器里的按钮提示在 Windows / Linux 上会直接显示 Ctrl。触摸板手势以 Mac 为准，其他系统视触摸板驱动而定。</div>
       <div class="tip"><b>手势小贴士：</b>“每次滑动一行”模式下，轻轻一扫就够了；想连续快走，可以在 设置 → 触摸板手势 里改成“按滑动距离连续切行”，并调整灵敏度。</div>
     </section>
 
