@@ -4,6 +4,8 @@
 
 [English](README.md) · 中文 &nbsp;|&nbsp; 界面支持中文、English、Français
 
+<p align="center"><a href="https://github.com/Chennono/focus-reader/releases/latest/download/FocusReader-macOS.zip"><img alt="Download for macOS" src="https://img.shields.io/badge/Download-macOS-e8822a?style=for-the-badge&logo=apple&logoColor=white"></a> <a href="https://github.com/Chennono/focus-reader/releases/latest/download/FocusReader-Windows.zip"><img alt="Download for Windows" src="https://img.shields.io/badge/Download-Windows-e8822a?style=for-the-badge&logo=windows&logoColor=white"></a> <a href="https://github.com/Chennono/focus-reader/releases/latest/download/FocusReader-Linux.zip"><img alt="Download for Linux" src="https://img.shields.io/badge/Download-Linux-e8822a?style=for-the-badge&logo=linux&logoColor=white"></a><br><sub>免费开源 · 需要 <a href="https://nodejs.org/zh-cn/download">Node.js</a> 20+ · <a href="#安装">安装步骤</a> · <a href="https://github.com/Chennono/focus-reader/releases">所有版本</a></sub></p>
+
 <p align="center"><img src="docs/images/focus.gif" alt="聚焦模式：线框一句一句往下走，其余内容变淡，中途切换到夜间模式" width="100%"></p>
 
 ## 能做什么
@@ -33,11 +35,13 @@
 
 ## 安装
 
-需要 [Node.js](https://nodejs.org/zh-cn/download) 20 或更新版本。[下载项目](https://github.com/Chennono/focus-reader/archive/refs/heads/main.zip)，解压后运行对应系统的安装脚本：
+需要先装 [Node.js](https://nodejs.org/zh-cn/download) 20 或更新版本（免费，选 LTS 版）。然后下载对应系统的压缩包，解压后运行里面的安装脚本：
 
-| macOS | Windows | Linux |
+| | 下载 | 然后 |
 | --- | --- | --- |
-| 在 `Mac-Install.command` 上右键 → 打开 | 双击 `Windows-Install.bat` | `bash Linux-Install.sh` |
+| **macOS** | [FocusReader-macOS.zip](https://github.com/Chennono/focus-reader/releases/latest/download/FocusReader-macOS.zip) | 在 `Mac-Install.command` 上右键 → 打开 |
+| **Windows** 10 / 11 | [FocusReader-Windows.zip](https://github.com/Chennono/focus-reader/releases/latest/download/FocusReader-Windows.zip) | 双击 `Windows-Install.bat` |
+| **Linux** | [FocusReader-Linux.zip](https://github.com/Chennono/focus-reader/releases/latest/download/FocusReader-Linux.zip) | 在终端运行 `bash Linux-Install.sh` |
 
 装好后阅读器会在登录后自动运行，点图标就能打开。其余用法都在使用说明里：下载的文件夹中有 `使用说明.html`（另有英文版 `guide.en.html`、法文版 `guide.fr.html`），阅读器的设置里也能直接打开。
 

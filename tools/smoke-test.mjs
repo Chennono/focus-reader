@@ -36,7 +36,8 @@ if (bad.length) fail(`${bad.length} file(s) do not parse`, bad.map((f) => path.r
 else pass(`${sources.length} files parse`);
 
 // PowerShell treats curly single quotes (‘ ’) as quote marks, so one inside a string breaks the script
-const psBad = fs.readdirSync(path.join(ROOT, 'tools/windows')).filter((f) => f.endsWith('.ps1'))
+const winDir = path.join(ROOT, 'tools/windows');
+const psBad = (fs.existsSync(winDir) ? fs.readdirSync(winDir) : []).filter((f) => f.endsWith('.ps1'))
   .flatMap((f) => fs.readFileSync(path.join(ROOT, 'tools/windows', f), 'utf8').split('\n').map((l, i) => [f, i + 1, l]))
   .filter(([, , l]) => /[\u2018\u2019\u201A\u201B]/.test(l));
 if (psBad.length) fail('curly single quotes in PowerShell scripts', psBad.map(([f, n]) => `${f}:${n}`).join(', '));

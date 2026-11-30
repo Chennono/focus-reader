@@ -83,6 +83,14 @@ npm start
 
 **macOS 放进程序坞。** `~/Applications/Focus Reader.app`（由 `tools/make-app.sh` 生成，图标由 `tools/make-icons.py` 绘制）点一下就用 Chrome 应用窗口打开阅读器，服务没运行时会先启动它；拖到程序坞即可，也能用聚焦搜索打开。页面同时带有 Web App 清单，Chrome 可“安装”为独立应用，Safari 可“添加到程序坞”。
 
+## 发布新版本
+
+1. 改 `package.json` 里的 `"version"`（比如 `1.0.1`）并提交。
+2. 推送同名标签：`git tag v1.0.1 && git push origin v1.0.1`。
+3. GitHub 的 “Release” 流程会打出 `FocusReader-macOS.zip`、`FocusReader-Windows.zip`、`FocusReader-Linux.zip`，把 Linux 包解压后重新安装测试一遍，再发布。README 里的下载链接指向 `releases/latest/download/…`，会自动变成最新版。
+
+本地打包：`tools/make-package.sh [输出目录] [all|macOS|Windows|Linux]`，带系统名时只保留那个系统的安装脚本。
+
 ## 配置 AI
 
 设置 → **AI 模型**：

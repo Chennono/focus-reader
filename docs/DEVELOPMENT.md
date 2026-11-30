@@ -9,13 +9,19 @@ There is no build step: the server is plain Node.js ES modules (`server.mjs` and
 - `server.mjs`: local server (static files, PDF read/write, AI proxy, Zotero bridge); the other `*-local.mjs` files handle citations, notes, OCR, read-aloud, the phone server and so on.
 - `public/js/`: the desktop app; `public/m/`: the phone app.
 - `FOCUS_READER_DATA=/some/folder` uses a different data folder, and `PORT` / `MOBILE_PORT` change the ports. Use a copy of your data when testing.
-- `tools/make-package.sh` builds a zip for sharing without `data/` or `node_modules/`.
+- `tools/make-package.sh [folder] [all|macOS|Windows|Linux]` builds a zip for sharing without `data/` or `node_modules/`; with a system name it keeps only that system's installer scripts.
 
 A longer technical walkthrough (in Chinese) is in [DEVELOPMENT.zh-CN.md](DEVELOPMENT.zh-CN.md).
 
 ## Translations
 
 Interface text is written in Chinese in the source and wrapped as `__('…')` (or `` __`… ${x} …` `` for templates). The English and French translations live in `public/i18n/en.json` and `public/i18n/fr.json`, keyed by the Chinese text with `${…}` written as `{0}`, `{1}`…; untranslated text falls back to Chinese. Server messages use `i18n-server.mjs`. When you change the user guide, change all three versions.
+
+## Releasing a new version
+
+1. Set `"version"` in `package.json` (for example `1.0.1`) and commit.
+2. Push a matching tag: `git tag v1.0.1 && git push origin v1.0.1`.
+3. The *Release* workflow builds `FocusReader-macOS.zip`, `FocusReader-Windows.zip` and `FocusReader-Linux.zip`, installs and tests the Linux one from a fresh unzip, and publishes them. The README's download links point at `releases/latest/download/…`, so they update automatically.
 
 ## Zotero plugin
 

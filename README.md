@@ -4,6 +4,8 @@
 
 English · [中文](README.zh-CN.md) &nbsp;|&nbsp; Interface in English, Français and 中文
 
+<p align="center"><a href="https://github.com/Chennono/focus-reader/releases/latest/download/FocusReader-macOS.zip"><img alt="Download for macOS" src="https://img.shields.io/badge/Download-macOS-e8822a?style=for-the-badge&logo=apple&logoColor=white"></a> <a href="https://github.com/Chennono/focus-reader/releases/latest/download/FocusReader-Windows.zip"><img alt="Download for Windows" src="https://img.shields.io/badge/Download-Windows-e8822a?style=for-the-badge&logo=windows&logoColor=white"></a> <a href="https://github.com/Chennono/focus-reader/releases/latest/download/FocusReader-Linux.zip"><img alt="Download for Linux" src="https://img.shields.io/badge/Download-Linux-e8822a?style=for-the-badge&logo=linux&logoColor=white"></a><br><sub>Free and open source · needs <a href="https://nodejs.org/">Node.js</a> 20+ · <a href="#install">install steps</a> · <a href="https://github.com/Chennono/focus-reader/releases">all versions</a></sub></p>
+
 <p align="center"><img src="docs/images/focus.gif" alt="Focus mode: the frame moves from sentence to sentence while the rest of the page fades, then switches to night mode" width="100%"></p>
 
 ## What it does
@@ -33,11 +35,13 @@ The paper in these images was written for the demonstration.
 
 ## Install
 
-You need [Node.js](https://nodejs.org/) 20 or later. [Download the project](https://github.com/Chennono/focus-reader/archive/refs/heads/main.zip), unzip it, and run the installer for your system:
+You need [Node.js](https://nodejs.org/) 20 or later (free; choose the LTS version). Then download the zip for your system, unzip it, and run the installer inside:
 
-| macOS | Windows | Linux |
+| | Download | Then |
 | --- | --- | --- |
-| Right-click `Mac-Install.command` → Open | Double-click `Windows-Install.bat` | `bash Linux-Install.sh` |
+| **macOS** | [FocusReader-macOS.zip](https://github.com/Chennono/focus-reader/releases/latest/download/FocusReader-macOS.zip) | Right-click `Mac-Install.command` → Open |
+| **Windows** 10 / 11 | [FocusReader-Windows.zip](https://github.com/Chennono/focus-reader/releases/latest/download/FocusReader-Windows.zip) | Double-click `Windows-Install.bat` |
+| **Linux** | [FocusReader-Linux.zip](https://github.com/Chennono/focus-reader/releases/latest/download/FocusReader-Linux.zip) | Run `bash Linux-Install.sh` in a terminal |
 
 The reader then starts at login and opens from its own icon. Everything else is in the user guide, which comes with the download (`guide.en.html`, `guide.fr.html`, `使用说明.html`) and opens from Settings in the app.
 
