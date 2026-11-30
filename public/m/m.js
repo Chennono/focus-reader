@@ -136,6 +136,111 @@ function openSheet(...children) {
 }
 function closeSheet() { sheet?.remove(); sheet = null; selUI = null; if (R) { R.sel = null; R.dragging = null; } clearSelEls(); document.body.classList.remove('sel-dragging'); }
 
+// ---------- 添加文献：存进电脑上的 Zotero ----------
+// ① 手机上的 PDF（文件 App、Safari 下载的）② 联网找：题目 / 作者 年份 / DOI / PDF 链接。都要电脑开着、Zotero 在运行。
+async function addSheet() {
+  const enc = encodeURIComponent;
+  const libSel = h('select.search');
+  const colSel = h('select.search');
+  const msg = h('div.small.add-msg');
+  const results = h('div.add-results');
+  const say = (text, cls = '') => { msg.className = `small add-msg ${cls}`; msg.replaceChildren(...[].concat(text)); };
+  const loadCols = async () => {
+    colSel.replaceChildren(h('option', { value: '' }, __('不放进分类')));
+    const cols = await api(`/api/zotero/collections?lib=${enc(libSel.value)}`).catch(() => []);
+    const by = new Map();
+    for (const c of cols) { const k = c.parent || ''; if (!by.has(k)) by.set(k, []); by.get(k).push(c); }
+    const add = (p, d) => (by.get(p) || []).forEach((c) => { colSel.append(h('option', { value: c.key }, `${'　'.repeat(d)}${c.name}`)); add(c.key, d + 1); });
+    add('', 0);
+    const last = LS.get('addCol', '');
+    if ([...colSel.options].some((o) => o.value === last)) colSel.value = last;
+  };
+  const target = () => { LS.set('addLib', libSel.value); LS.set('addCol', colSel.value); return { lib: libSel.value, collection: colSel.value || undefined }; };
+  const docId = (r) => `zotero:${r.lib && r.lib !== 'user' ? `${r.lib}:` : ''}${r.attachmentKey}`;
+  const openBtn = (r) => h('button.btn.primary', { onclick: () => { closeSheet(); go(`#/read?id=${enc(docId(r))}`); } }, __('打开'));
+
+  const file = h('input', { type: 'file', accept: 'application/pdf,.pdf', hidden: true, onchange: async () => {
+    const f = file.files?.[0];
+    file.value = '';
+    if (!f) return;
+    say(__`正在上传《${f.name}》…`);
+    try {
+      const t = target();
+      const r = await api(`/api/zotero/add-pdf?name=${enc(f.name)}&lib=${enc(t.lib)}${t.collection ? `&collection=${enc(t.collection)}` : ''}`, { method: 'POST', body: await f.arrayBuffer(), headers: { 'content-type': 'application/pdf' } });
+      say([__('已加入 Zotero。Zotero 正在识别题目和作者，过一会儿就会显示。'), ' ', openBtn(r)], 'ok');
+    } catch (e) { say(e.message, 'err'); }
+  } });
+
+  const q = h('input.search', { type: 'search', placeholder: __('题目、作者 年份、DOI 或 PDF 链接'), enterKeyHint: 'search' });
+  const addUrl = async (url, btn) => {
+    btn.disabled = true; btn.textContent = __('正在下载…');
+    try {
+      const r = await api('/api/zotero/add-url', { method: 'POST', json: { url, ...target() } });
+      say([__('已下载并加入 Zotero。'), ' ', openBtn(r)], 'ok');
+      btn.textContent = __('已加入');
+    } catch (e) { say(e.message, 'err'); btn.disabled = false; btn.textContent = __('下载到 Zotero'); }
+  };
+  const addWork = async (it, btn) => {
+    btn.disabled = true; btn.textContent = __('正在加入，找 PDF…');
+    try {
+      const r = await api('/api/zotero/add-work', { method: 'POST', json: { csl: it.csl, ...target() } });
+      if (r.pdf) {
+        btn.replaceWith(openBtn(r));
+        say(r.existed ? __('Zotero 里已经有这篇（有 PDF）') : __('已加入 Zotero，并找到了免费的 PDF'), 'ok');
+      } else {
+        btn.textContent = r.existed ? __('已在 Zotero') : __('已加入（无 PDF）');
+        say([r.existed ? __('Zotero 里已经有这篇，还没有 PDF。') : __('已加入 Zotero，但没找到免费的 PDF（可能要通过学校访问）。'), ' ',
+          __('可以在手机浏览器里下载 PDF，再点上面的“选择手机上的 PDF”。'),
+          ...(r.links || []).slice(0, 1).map((u) => h('a.add-link', { href: u, target: '_blank', rel: 'noopener' }, __(' 打开可能的全文 ↗')))]);
+      }
+    } catch (e) { say(e.message, 'err'); btn.disabled = false; btn.textContent = __('加入 Zotero'); }
+  };
+  const find = async () => {
+    const v = q.value.trim();
+    if (!v) return;
+    q.blur();
+    say(__('正在查找…'));
+    results.replaceChildren();
+    try {
+      const r = await api(`/api/cite/find?q=${enc(v)}`);
+      if (r.url) {
+        const btn = h('button.btn.primary', { onclick: () => addUrl(r.url, btn) }, __('下载到 Zotero'));
+        results.replaceChildren(h('div.add-row', {}, h('div.add-main', {}, h('div.add-t', {}, __('这个链接里的 PDF')), h('div.small.muted.add-u', {}, r.url)), btn));
+        say('');
+        return;
+      }
+      if (!r.items.length) { say(__('没有找到。换个写法试试：题目里的几个词，或者“作者 年份”。')); return; }
+      say(__`找到 ${r.items.length} 篇，点“加入 Zotero”：`);
+      results.replaceChildren(...r.items.map((it) => {
+        const btn = h('button.btn', { onclick: () => addWork(it, btn) }, __('加入 Zotero'));
+        return h('div.add-row', {},
+          h('div.add-main', {}, h('div.add-t', {}, stripTags(it.title)), h('div.small.muted', {}, [it.authors, it.year, stripTags(it.journal || '')].filter(Boolean).join(' · '))),
+          btn);
+      }));
+    } catch (e) { say(e.message, 'err'); }
+  };
+  q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); find(); } });
+
+  const wrap = openSheet(h('div.sheet-title', {}, __('添加文献到 Zotero')),
+    h('div.small.muted', {}, __('存进电脑上的 Zotero，之后手机和电脑都能读。需要电脑开着、Zotero 在运行。')),
+    h('div.lk-col', {}, h('label.small', {}, __('存到')), libSel, colSel),
+    h('button.btn.add-file', { onclick: () => file.click() }, __('选择手机上的 PDF…')), file,
+    h('div.add-or', {}, __('或者联网找')),
+    h('div.add-find', {}, q, h('button.btn', { onclick: find }, __('查找'))),
+    msg, results);
+  wrap.querySelector('.sheet').classList.add('add-sheet');
+  try {
+    const libs = await api('/api/zotero/libraries');
+    libSel.replaceChildren(...libs.map((l) => h('option', { value: l.id }, l.name)));
+    const last = LS.get('addLib', 'user');
+    if (libs.some((l) => l.id === last)) libSel.value = last;
+    libSel.addEventListener('change', () => { LS.set('addCol', ''); loadCols(); });
+    await loadCols();
+  } catch (e) {
+    say(e.offline ? __('连不上电脑：添加文献要电脑开着（文献存进电脑上的 Zotero）') : e.message, 'err');
+  }
+}
+
 // ---------- 书库 ----------
 const metaCache = new Map();
 async function metas(ids) {
@@ -154,7 +259,7 @@ async function home(tab) {
   const search = h('input.search', { type: 'search', placeholder: __('搜标题、作者（也搜 Zotero）'), enterKeyHint: 'search' });
   const list = h('div.list', {}, h('div.empty', {}, __('加载中…')));
   app.replaceChildren(h('div.home', {},
-    h('header.top', {}, h('div.brand', {}, 'Focus Reader'), h('span.offline-tag', {}, __('离线')), h('button.icon', { title: __('刷新'), onclick: () => route() }, '↻')),
+    h('header.top', {}, h('div.brand', {}, 'Focus Reader'), h('span.offline-tag', {}, __('离线')), h('button.icon', { title: __('添加文献到 Zotero'), onclick: () => addSheet() }, '＋'), h('button.icon', { title: __('刷新'), onclick: () => route() }, '↻')),
     h('div.tabs', {}, ...tabs.map(([k, l]) => h(`button${k === tab ? '.on' : ''}`, { onclick: () => go(`#/?tab=${k}`) }, l))),
     h('div.searchbar', {}, search),
     batchBar(),

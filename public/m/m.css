@@ -265,3 +265,24 @@ svg.f-shape path { fill: var(--fbg); stroke: var(--accent); stroke-width: 2; str
 .batch-lib { font-size: 12px; color: var(--muted); margin: 8px 2px 4px; }
 .lk-col { display: grid; gap: 6px; margin: 12px 0 8px; }
 .lk-col .search { width: 100%; box-sizing: border-box; margin: 0; }
+
+/* 添加文献 */
+.add-file { width: 100%; margin: 12px 0 4px; padding: 12px; font-size: 15px; }
+.add-or { text-align: center; color: var(--muted); font-size: 13px; margin: 10px 0 6px; }
+.add-find { display: flex; gap: 8px; align-items: center; }
+.add-find .search { flex: 1; margin: 0; }
+.add-msg { margin: 10px 0 4px; line-height: 1.5; }
+.add-msg.ok { color: var(--text); }
+.add-msg.err { color: #c0392b; }
+.add-msg .btn { margin-left: 4px; }
+.add-results { display: flex; flex-direction: column; }
+.add-row { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.add-main { flex: 1; min-width: 0; }
+.add-t { font-weight: 600; font-size: 14px; line-height: 1.35; }
+.add-u { overflow-wrap: anywhere; }
+.add-row .btn { flex: none; }
+.add-link { color: var(--accent); }
+.add-sheet .btn { border: 1px solid var(--line); background: var(--bg); border-radius: 12px; padding: 9px 14px; font-size: 14px; color: var(--fg); }
+.add-sheet .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.add-sheet .btn:disabled { opacity: .6; }
+.add-sheet .add-file { border-style: dashed; }

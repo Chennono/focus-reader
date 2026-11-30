@@ -16,7 +16,7 @@ English · [中文](README.zh-CN.md) &nbsp;|&nbsp; Interface in English, França
 - **Zotero**: open papers from your library; highlights and notes sync both ways.
 - **Annotate and cite**: highlights, comments and sticky notes saved into the PDF; references in APA, Chicago, MLA and other styles.
 - **Literature review**: a notebook and a reading matrix to compare papers side by side.
-- **Phone**: read on your phone, offline too, with the same focus mode.
+- **Phone**: read on your phone, offline too, with the same focus mode, and add papers to Zotero from the phone (a PDF on the phone, or found online by title, DOI or link).
 
 <table>
 <tr>

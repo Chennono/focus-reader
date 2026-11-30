@@ -876,6 +876,32 @@ function summarizeItem(it) {
 }
 
 // 给缺少 PDF 的 Zotero 文献加 PDF（通过桥接插件导入为附件）。source：{ path } 本机文件，或 { bytes, name } 页面传来的文件
+// 把一个 PDF 交给 Zotero（Zotero 自己识别题录）；Zotero 复制进自己的存储后，临时文件就删掉
+async function importPdfToZotero(cfg, bytes, name, lib, collection) {
+  if (!bytes?.length || bytes.subarray(0, 1024).toString('latin1').indexOf('%PDF-') < 0) throw new ZoteroError(__('上传的不是 PDF 文件'));
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'focus-reader-import-'));
+  const safe = String(name || 'document.pdf').replace(/[\\/:*?"<>|\n\r]+/g, ' ').trim().slice(0, 150) || 'document.pdf';
+  const file = path.join(tmpDir, /\.pdf$/i.test(safe) ? safe : `${safe}.pdf`);
+  await fs.writeFile(file, bytes);
+  try {
+    return await zplugin(cfg, '/import', { path: file, lib: lib || 'user', collection: collection || undefined });
+  } catch (e) {
+    if (/未安装 Focus Reader Bridge/.test(e.message)) throw new ZoteroError(__('需要把 Zotero 里的 Focus Reader Bridge 插件更新到 1.0.5（设置 → Zotero 联动里下载，装上后重启 Zotero）'));
+    throw e;
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
+// 查到的文献统一成手机列表用的样子
+function workFromCsl(csl) {
+  const names = (csl.author || []).map((a) => a.family || a.literal || a.given).filter(Boolean);
+  return {
+    title: csl.title || '', year: csl.issued?.['date-parts']?.[0]?.[0] || null, doi: csl.DOI ? normDoi(csl.DOI) : null,
+    journal: csl['container-title'] || '', authors: names.length > 3 ? `${names.slice(0, 3).join(', ')} et al.` : names.join(', '), csl,
+  };
+}
+
 async function attachToZotero(cfg, key, lib, source) {
   let file = source.path ? checkPdfPath(source.path) : null;
   let tmpDir = null;
@@ -1571,6 +1597,26 @@ async function handleApi(req, res, url) {
     const sub = p.slice('/api/cite'.length);
     try {
       if (sub === '/search' && m === 'GET') return send(res, 200, await searchWorks(q.get('q')));
+      // 手机“添加文献”的查找框：DOI → 直接认出；网址 → 交给 /api/zotero/add-url；其余按作者年份和题目两路查
+      if (sub === '/find' && m === 'GET') {
+        const text = String(q.get('q') || '').trim().slice(0, 600);
+        if (!text) return fail(res, 400, __('请输入题目、作者、DOI 或链接'));
+        const doi = normDoi(text);
+        if (!doi && /^https?:\/\//i.test(text)) return send(res, 200, { url: text, items: [] });
+        if (doi) return send(res, 200, { items: [workFromCsl((await cite.lookupDoi(doi)).csl)] });
+        const authorYear = Boolean(parseAuthorYear(text).from) || text.split(/\s+/).length <= 3;
+        const [byAuthor, byTitle] = await Promise.allSettled([searchWorks(text, { limit: 12 }), cite.search({ q: text, rows: 8 })]);
+        const lists = [byAuthor.status === 'fulfilled' ? byAuthor.value.items : [], byTitle.status === 'fulfilled' ? byTitle.value.candidates.map((c) => workFromCsl(c.csl)) : []];
+        const seen = new Set(), items = [];
+        for (const it of (authorYear ? lists : lists.reverse()).flat()) {
+          const k = it.doi || String(it.title || '').toLowerCase().replace(/\W+/g, ' ').trim();
+          if (!k || seen.has(k)) continue;
+          seen.add(k);
+          items.push(it);
+        }
+        if (!items.length && byAuthor.status === 'rejected' && byTitle.status === 'rejected') return fail(res, 502, byTitle.reason?.message || byAuthor.reason?.message);
+        return send(res, 200, { items: items.slice(0, 15) });
+      }
       if (sub === '/styles' && m === 'GET') return send(res, 200, CITE_STYLES.map(({ file, ...st }) => st));
       if (sub === '/format' && m === 'POST') return send(res, 200, await citeFormat(await readJSONBody(req)));
       if (sub === '/export' && m === 'POST') {
@@ -1667,6 +1713,37 @@ async function handleApi(req, res, url) {
       if (sub === '/move' && m === 'POST') return send(res, 200, await zplugin(cfg, '/move', await readJSONBody(req)).catch(v105));
       if (sub === '/find-pdf' && m === 'POST') return send(res, 200, await zplugin(cfg, '/find-pdf', await readJSONBody(req)).catch(v105));
       if (sub === '/add-item' && m === 'POST') return send(res, 200, await zplugin(cfg, '/add-item', await readJSONBody(req)).catch((e) => { if (/未安装 Focus Reader Bridge/.test(e.message)) throw new ZoteroError(__('需要把 Zotero 里的 Focus Reader Bridge 插件更新到 1.0.6（设置 → Zotero 联动里下载，装上后重启 Zotero）')); throw e; }));
+      // 手机“添加文献”：① 手机上的 PDF ② PDF 链接 ③ 查到的文献（建条目，尽量找到开放获取的 PDF）
+      if (sub === '/add-pdf' && m === 'POST') {
+        const bytes = await readBody(req, 512 * 1024 * 1024);
+        return send(res, 200, await importPdfToZotero(cfg, bytes, q.get('name'), q.get('lib'), q.get('collection')));
+      }
+      if (sub === '/add-url' && m === 'POST') {
+        const b = await readJSONBody(req);
+        const url = String(b.url || '');
+        if (!/^https?:\/\//i.test(url)) return fail(res, 400, __('链接要以 http:// 或 https:// 开头'));
+        let bytes;
+        try { bytes = await downloadPdf(url); } catch (e) { return fail(res, e.status || 502, e.message); }
+        const name = decodeURIComponent(url.split(/[?#]/)[0].split('/').pop() || '') || 'document.pdf';
+        return send(res, 200, await importPdfToZotero(cfg, bytes, name, b.lib, b.collection));
+      }
+      if (sub === '/add-work' && m === 'POST') {
+        const b = await readJSONBody(req);
+        if (!b.csl || typeof b.csl !== 'object') return fail(res, 400, __('缺少文献信息'));
+        const r = await zplugin(cfg, '/add-item', { csl: b.csl, lib: b.lib || 'user', collection: b.collection || undefined, findPdf: true }).catch((e) => { if (/未安装 Focus Reader Bridge/.test(e.message)) throw new ZoteroError(__('需要把 Zotero 里的 Focus Reader Bridge 插件更新到 1.0.6（设置 → Zotero 联动里下载，装上后重启 Zotero）')); throw e; });
+        if (r.attachmentKey) return send(res, 200, { ...r, pdf: true });
+        // Zotero 自己没找到：再到 OpenAlex / Semantic Scholar 找开放获取的版本
+        let found = [];
+        try { found = (await findOpenPdfs({ doi: normDoi(b.csl.DOI || ''), title: b.csl.title })).found || []; } catch (e) { console.warn('add-work: open-access search failed:', e.message); }
+        for (const f of found.filter((x) => !x.browser && !x.page).slice(0, 3)) {
+          try {
+            const bytes = await downloadPdf(f.url);
+            const a = await attachToZotero(cfg, r.parentKey, r.lib, { bytes, name: `${String(b.csl.title || 'document').replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 120)}.pdf` });
+            return send(res, 200, { ...r, attachmentKey: a.attachmentKey, pdf: true, source: f.source });
+          } catch (e) { console.warn(`add-work: ${f.url}: ${e.message}`); }
+        }
+        return send(res, 200, { ...r, pdf: false, links: found.slice(0, 3).map((f) => f.url) });
+      }
       if (sub === '/import' && m === 'POST') {
         const b = await readJSONBody(req);
         const file = checkPdfPath(b.path);
