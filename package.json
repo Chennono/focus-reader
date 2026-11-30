@@ -1,0 +1,35 @@
+{
+  "name": "focus-reader",
+  "version": "1.0.0",
+  "description": "A local PDF reader for close reading of academic papers: sentence focus, Zotero integration, translation and AI, annotations, citations.",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node tools/smoke-test.mjs",
+    "build:plugin": "cd zotero-plugin && rm -f ../public/focus-reader-bridge.xpi && zip -qr ../public/focus-reader-bridge.xpi manifest.json bootstrap.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.4.0",
+    "citeproc": "2.4.63",
+    "d3": "7.9.0",
+    "docx": "9.15.2",
+    "dompurify": "^3.4.17",
+    "katex": "^0.19.1",
+    "marked": "^18.1.3",
+    "markmap-view": "0.18.12",
+    "mathjax": "3.2.2",
+    "mermaid": "11.17.2",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^4.10.38",
+    "qrcode-generator": "1.4.4",
+    "sherpa-onnx-node": "1.13.8",
+    "tar": "7.5.22",
+    "tesseract.js": "7.0.0",
+    "unbzip2-stream": "1.4.3"
+  }
+}

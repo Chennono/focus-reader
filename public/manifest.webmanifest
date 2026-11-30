@@ -1,0 +1,17 @@
+{
+  "name": "Focus Reader",
+  "short_name": "Focus Reader",
+  "description": "逐句聚焦的 PDF 精读器：线框框住正在读的句子、翻译、问 AI、标注与 Zotero 联动",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ececef",
+  "theme_color": "#fafafc",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

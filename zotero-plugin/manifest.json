@@ -1,0 +1,15 @@
+{
+  "manifest_version": 2,
+  "name": "Focus Reader Bridge",
+  "version": "1.0.6",
+  "description": "连接 Zotero 与本地 Focus Reader：右键在 Focus Reader 中阅读，标注双向同步，支持群组文库，可以给缺少 PDF 的文献添加 PDF，改 PDF 名字，把本地 PDF 加进 Zotero，管理分类并在分类之间移动文献，把联网搜到的文献加进 Zotero。",
+  "author": "Focus Reader",
+  "applications": {
+    "zotero": {
+      "id": "focus-reader-bridge@local",
+      "update_url": "https://localhost/focus-reader-bridge/updates.json",
+      "strict_min_version": "6.999",
+      "strict_max_version": "10.*"
+    }
+  }
+}

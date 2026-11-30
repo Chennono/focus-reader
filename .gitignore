@@ -1,0 +1,22 @@
+# Dependencies (installed by the installer / npm install)
+node_modules/
+
+# Personal data: settings, API keys, reading positions, annotations, AI chats, phone pairing.
+# Never commit this folder.
+data/
+
+# Logs and OS clutter
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local environment files
+.env
+.env.*
+
+# Leftover: GitHub listing of the CSL styles repo, not used by the app
+tree.json
+
+# Build output of tools/make-package.sh when run with an output folder inside the project
+*.zip

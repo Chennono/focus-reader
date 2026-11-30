@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus Reader: installation and user guide</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #ffffff; --text: #1d1d1f; --muted: #6e6e73; --line: rgba(0,0,0,.09);
+    --accent: #e07a1f; --accent-soft: rgba(240,140,46,.12); --code: #f1efe9; --ok: #2f9e5b; --warn: #c27c0e;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1b1b1d; --card: #242427; --text: #e8e8ea; --muted: #9a9aa0; --line: rgba(255,255,255,.09);
+      --accent: #f2a45a; --accent-soft: rgba(242,164,90,.14); --code: #2e2e32; --ok: #5cc98a; --warn: #e5b04a; color-scheme: dark; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 40px 20px 80px; display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 40px; }
+  nav { position: sticky; top: 24px; align-self: start; font-size: 13.5px; }
+  nav .brand { font-weight: 700; font-size: 16px; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  nav .logo { width: 22px; height: 22px; border-radius: 6px; background: var(--accent); position: relative; }
+  nav .logo::after { content: ""; position: absolute; left: 5px; right: 5px; top: 9px; height: 4px; border-radius: 2px; background: #fff; }
+  nav a { display: block; color: var(--muted); text-decoration: none; padding: 4px 10px; border-radius: 7px; }
+  nav a:hover { background: var(--accent-soft); color: var(--text); }
+  main { min-width: 0; }
+  h1 { font-size: 30px; line-height: 1.25; margin: 0 0 6px; }
+  .lead { color: var(--muted); margin: 0 0 28px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px 26px; margin-bottom: 18px; scroll-margin-top: 20px; }
+  h2 { font-size: 20px; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
+  h2 .n { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  h3 { font-size: 16px; margin: 20px 0 6px; }
+  p { margin: 6px 0; }
+  ol, ul { padding-left: 1.4em; margin: 6px 0; }
+  li { margin: 4px 0; }
+  code, kbd { font: 13px/1.4 ui-monospace, "SF Mono", Menlo, monospace; background: var(--code); padding: 1px 6px; border-radius: 5px; }
+  kbd { border: 1px solid var(--line); box-shadow: 0 1px 0 var(--line); }
+  pre { background: var(--code); padding: 12px 14px; border-radius: 10px; overflow-x: auto; margin: 8px 0; }
+  pre code { background: none; padding: 0; }
+  .tip, .warn { border-radius: 10px; padding: 10px 14px; margin: 10px 0; font-size: 14px; }
+  .tip { background: var(--accent-soft); }
+  .warn { background: rgba(194,124,14,.12); }
+  .tip b, .warn b { margin-right: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 10px 0; }
+  .feat { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .feat b { display: block; margin-bottom: 2px; }
+  .feat span { color: var(--muted); font-size: 13.5px; }
+  .opt { border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin: 10px 0; }
+  .opt .tag { font-size: 12px; color: var(--accent); font-weight: 600; }
+  details { border-top: 1px solid var(--line); padding: 10px 0; }
+  details:first-of-type { border-top: 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p, details ul { color: var(--text); }
+  @media (max-width: 820px) {
+    .wrap { grid-template-columns: 1fr; padding: 24px 16px 60px; gap: 16px; }
+    nav { position: static; display: flex; flex-wrap: wrap; gap: 2px; }
+    nav .brand { width: 100%; }
+    section { padding: 18px 16px; }
+  }
+  .langs { font-size: 13px; color: var(--muted); margin: 0 0 14px; } .langs a { color: var(--accent); text-decoration: none; } .langs b { color: var(--text); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <div class="brand"><span class="logo"></span>Focus Reader</div>
+    <a href="#intro">What it does</a>
+    <a href="#install">Install and start</a>
+    <a href="#ai">Connect AI</a>
+    <a href="#zotero">Connect Zotero</a>
+    <a href="#read">Start reading</a>
+    <a href="#annotate">Annotate and save</a>
+    <a href="#notebook">Notebook and categories</a>
+    <a href="#cite">Citations and references</a>
+    <a href="#journals">Journal metrics and rankings</a>
+    <a href="#keys">Shortcuts and gestures</a>
+    <a href="#tune">Settings</a>
+    <a href="#ext">Extensions</a>
+    <a href="#faq">FAQ</a>
+  </nav>
+
+  <main>
+    <p class="langs"><a href="/guide?lang=zh">中文</a> · <b>English</b> · <a href="/guide?lang=fr">Français</a></p>
+    <h1>Focus Reader: installation and user guide</h1>
+    <p class="lead">A PDF reader for close reading that runs on your own computer: line-by-line focus, night mode, word translation, Ask AI, PDF annotations, a notebook for writing as you read, and two-way sync with Zotero. All files are processed only on your computer.</p>
+
+    <section id="intro">
+      <h2>What it does</h2>
+      <div class="grid">
+        <div class="feat"><b>Smart table of contents</b><span>Extracts headings at every level even from papers without bookmarks (numbering, section names, font size, bold / italics); complex reports can be tidied up by the AI. Click a heading to jump to it.</span></div>
+        <div class="feat"><b>Focus on the current sentence</b><span>An outline frames the sentence you are reading (following its shape across lines) and the rest fades; you can switch to line by line. It understands the reading order of two-column papers and skips headers, footers and small text in figures.</span></div>
+        <div class="feat"><b>Autoplay</b><span>Moves on line by line at the reading speed you set, scrolling smoothly and pausing briefly at the end of paragraphs.</span></div>
+        <div class="feat"><b>Trackpad line change</b><span>A light two-finger swipe moves one line, without inertia skipping ahead; swipe sideways to turn pages, pinch to zoom.</span></div>
+        <div class="feat"><b>Long-press lookup</b><span>Long-press a word or select a sentence: translate it (explained in context), or take it straight to Ask AI with the original text.</span></div>
+        <div class="feat"><b>Night mode</b><span>Four themes — original, paper, quiet (dark grey) and night (pure black) — which can follow the system.</span></div>
+        <div class="feat"><b>Annotations</b><span>Highlights in 8 colours, underlines, comments and sticky notes, a right-click away; colour meanings can be set per paper; annotations from all papers can be viewed together. They are written into the PDF itself, so other readers see them too.</span></div>
+        <div class="feat"><b>Notebook</b><span>Write as you read, with formulas, charts, flowcharts, tables and images; excerpt passages with their source in one click and click the source to jump back; export to Word / PDF / Markdown.</span></div>
+        <div class="feat"><b>Citations</b><span>13 styles including APA, MLA, Chicago, Harvard, IEEE and GB/T 7714; copy reference entries and in-text citations in one click (italics are kept in Word); select text and press Q to copy “quotation” + (Author, year, page); see which works a paper cites, where in the text, and which are already in your Zotero.</span></div>
+        <div class="feat"><b>Database search</b><span>The magnifier in the toolbar searches the current title or selected text on Google Scholar, Web of Science, Scopus, JSTOR, SSRN, NBER, CNKI, Wanfang, Cairn, Persée, HAL, PubMed and more (subscription databases show results on campus or after signing in).</span></div>
+        <div class="feat"><b>Categories</b><span>Papers and notes are organised in the same categories; click a category to see its papers and notes.</span></div>
+        <div class="feat"><b>Zotero integration</b><span>Open papers straight from your library (including group libraries), with two-way annotation sync and a “Read in Focus Reader” context-menu entry.</span></div>
+        <div class="feat"><b>Text recognition for scans</b><span>Turn image-only PDFs into text in one click (built-in recognition on Mac, open-source Tesseract on Windows / Linux; offline, free, English, French, Chinese and more), then use focus, read aloud and word translation; you can also write the text into the PDF so it is searchable in Preview and Zotero.</span></div>
+        <div class="feat"><b>No API needed</b><span>Can answer with your Claude or ChatGPT subscription, and also supports API keys from many providers.</span></div>
+      </div>
+    </section>
+
+    <section id="install">
+      <h2><span class="n">1</span>Install and start</h2>
+      <p>Works on Mac, Windows and Linux. First <b>unzip</b> the archive to a permanent place (for example your Documents folder; don’t move it afterwards), then follow the steps for your system:</p>
+      <div class="grid">
+        <div class="feat"><b>Mac</b><span><b>Right-click → Open</b> on <code>Mac-Install.command</code> (the first time macOS says it is “from an unidentified developer”; click “Open” again).</span></div>
+        <div class="feat"><b>Windows 10 / 11</b><span>Double-click <code>Windows-Install.bat</code>. If a blue “Windows protected your PC” screen appears, click <b>More info → Run anyway</b>.</span></div>
+        <div class="feat"><b>Linux</b><span>In a terminal, go to the Focus Reader folder and run <code>bash Linux-Install.sh</code>.</span></div>
+      </div>
+      <div class="tip">The installer checks for Node.js (if it is missing, it opens the download page; run the installer again afterwards), installs the dependencies (about 1–2 minutes the first time, internet needed), sets the reader to <b>run in the background after you log in</b>, and creates a <b>Focus Reader</b> app with an icon (Mac: in “Applications”, drag it to the Dock; Windows: desktop and Start menu, right-click to pin to the taskbar; Linux: the applications menu). Then go straight to part 2, “Connect AI”.</div>
+      <div class="warn"><b>Windows:</b> be sure to <b>extract</b> the archive first (right-click → Extract All); don’t run anything from inside the zip. The reader window uses the built-in Microsoft Edge (Chrome works too). Wherever this guide says <kbd>⌘</kbd>, use <kbd>Ctrl</kbd> on Windows / Linux.</div>
+
+      <details>
+        <summary>Mac: manual installation and more details</summary>
+        <h3>Step 1: install Node.js (once)</h3>
+        <ol>
+          <li>Open Terminal (Launchpad → Other → Terminal), type <code>node -v</code> and press Return.</li>
+          <li>If it shows <code>v18</code> or higher, it is installed; go to step 2.</li>
+          <li>If it says <code>command not found</code>, download the <b>LTS</b> version from <a href="https://nodejs.org/en" target="_blank" rel="noopener">nodejs.org</a> and install it (just keep clicking “Continue”).</li>
+        </ol>
+        <h3>Step 2: start the reader</h3>
+        <ol>
+          <li>Open the <b>Focus Reader folder</b> in Finder and double-click <code>Mac-Start.command</code>.</li>
+          <li>The first run installs the dependencies (about 1 minute), then your browser opens <code>http://127.0.0.1:8765/</code>.</li>
+          <li><b>Keep that Terminal window open while reading</b>; closing it stops the reader. Next time, double-click <code>Mac-Start.command</code> again.</li>
+        </ol>
+        <h3>Step 3 (recommended): start automatically at login</h3>
+        <p>Double-click <code>Mac-Enable-Autostart.command</code>. From then on the reader runs in the background every time you log in (and restarts itself if it crashes), <b>so you no longer need a Terminal window</b>, and Zotero’s “Read in Focus Reader” always works. macOS may show a “Background item added” notification; that’s normal.</p>
+        <p>To turn it off, double-click <code>Mac-Disable-Autostart.command</code>, or turn off node under System Settings → General → Login Items &amp; Extensions → “Allow in the Background”.</p>
+        <h3>Step 4 (optional): add it to the Dock</h3>
+        <p>In Finder, open your home folder → <b>Applications</b>; it contains <b>Focus Reader</b> with an orange icon. Drag it to the Dock and click it to open the reader (in its own window, without tabs or address bar), or press <kbd>⌘</kbd><kbd>Space</kbd> and type “Focus Reader”. If the background service isn’t running, it starts it first. If you move the Focus Reader folder, run <code>tools/make-app.sh</code> once in Terminal to recreate the icon.</p>
+        <div class="warn"><b>“Can’t be opened because it is from an unidentified developer”?</b> Right-click the <code>.command</code> file → Open → click “Open” again. You only need to do this once.</div>
+      </details>
+
+      <details>
+        <summary>Windows: manual installation and more details</summary>
+        <ol>
+          <li><b>Node.js</b>: download the Windows installer (.msi) of the <b>LTS</b> version from <a href="https://nodejs.org/en/download" target="_blank" rel="noopener">nodejs.org</a> and click “Next” all the way.</li>
+          <li><b>Install</b>: double-click <code>Windows-Install.bat</code>; a window shows the progress and the reader opens at the end.</li>
+          <li><b>Open</b>: afterwards double-click <b>Focus Reader</b> on the desktop, or search for it in the Start menu. To put it on the taskbar, right-click Focus Reader in the Start menu → Pin to taskbar. You can also double-click <code>Windows-Start.bat</code>.</li>
+          <li><b>Start at login</b>: set up during installation (runs in the background after login, with no window). To turn it off, double-click <code>Windows-Disable-Autostart.bat</code> (this also stops the background service; the desktop icon still opens it).</li>
+          <li>If you move the Focus Reader folder, double-click <code>Windows-Install.bat</code> again so the icon points to the new location.</li>
+        </ol>
+      </details>
+
+      <details>
+        <summary>Linux: manual installation and more details</summary>
+        <ol>
+          <li><b>Node.js 20+</b>: check with <code>node -v</code>; if missing, install it with your package manager (e.g. <code>sudo apt install nodejs npm</code>; if the version is too old, download it from nodejs.org).</li>
+          <li><b>Install</b>: run <code>bash Linux-Install.sh</code> in the Focus Reader folder. With systemd it registers a user service (check with <code>systemctl --user status focus-reader</code>); otherwise it uses your desktop environment’s autostart.</li>
+          <li><b>Open</b>: Focus Reader in the applications menu (it prefers a Chrome / Chromium / Edge app window). Open / save dialogs need <code>zenity</code> or <code>kdialog</code>; without them the browser’s upload / download is used instead.</li>
+          <li>To turn off autostart: <code>bash Linux-Disable-Autostart.sh</code>.</li>
+        </ol>
+      </details>
+
+      <p>On any system you can also start it manually in a terminal (in the Focus Reader folder) and then open <code>http://127.0.0.1:8765/</code> in your browser:</p>
+      <pre><code>npm install
+npm start</code></pre>
+    </section>
+
+    <section id="ai">
+      <h2><span class="n">2</span>Connect AI (needed for translation and Ask AI)</h2>
+      <p>Open <b>Settings (gear, top right) → AI models</b> and pick one of three options:</p>
+
+      <div class="opt">
+        <div class="tag">Recommended · no API key</div>
+        <b>ChatGPT subscription</b>
+        <p>If you have used Codex in the <b>ChatGPT desktop app</b> and are signed in, this shows “Signed in” straight away and there is nothing to do. Otherwise click <b>“Sign in to ChatGPT”</b> and sign in on the page that opens.</p>
+        <p>It uses your ChatGPT plan’s allowance. Answers appear all at once (not word by word) after a few seconds.</p>
+      </div>
+
+      <div class="opt">
+        <div class="tag">Recommended · no API key</div>
+        <b>Claude subscription (Pro / Max)</b>
+        <p>Needs the <b>Claude desktop app</b> (which includes Claude Code). Click <b>“Sign in to Claude”</b> and authorise once on the page that opens. You can then choose opus / sonnet / haiku / fable.</p>
+        <p>It uses your Claude plan’s allowance; answers appear word by word.</p>
+      </div>
+
+      <div class="opt">
+        <div class="tag">Pay per use</div>
+        <b>API key</b>
+        <p>Supports Anthropic, OpenAI, DeepSeek, Qwen, Kimi, Gemini, OpenRouter, local Ollama and any OpenAI-compatible endpoint. Enter the key and click “Save”. Keys are stored only on this computer.</p>
+      </div>
+
+      <p>With no API key configured, the reader automatically uses a subscription you are signed in to. You can switch the model and the <b>reasoning effort</b> (auto / off / low / medium / high / very high / max) at the top of the Ask AI panel at any time. <b>Images</b>: in the Ask AI panel click “🖼 Image” to upload, paste one (<kbd>⌘</kbd><kbd>V</kbd>, e.g. a screenshot) or drag it onto the panel; click “✂ Capture PDF area” to draw a box around a chart, formula or table in the PDF, which is captured in high resolution, then ask “explain this figure” or “what does this formula mean”. The AI still sees earlier images in follow-up questions. Claude and ChatGPT subscriptions and the Anthropic and OpenAI APIs all support images; some other providers’ APIs don’t and will show an error. <b>Asking about several sources</b>: click “＋ Sources” above the input box and tick papers and notes (or add a whole category); the AI reads them in full and can compare them, write a review, find agreements and disagreements, or interpret your notes. <b>Uploading local files</b>: click “📎 File” or drag a file onto the Ask AI panel (dropping it on the PDF area opens it for reading instead); PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), EPUB, RTF, web pages, TXT, Markdown, CSV and more are supported. The reader extracts the text for the AI so you can ask about it alongside the current paper. Old .doc / .ppt / .xls files must first be saved in the new format; scanned PDFs must first be opened in the reader and run through “Recognise text”. <b>Several chats</b>: each paper can have several chats. Click ＋ at the top right of the panel to start a new one without losing the old; click 🕘 (chat history) next to it to see all chats about the paper, click to switch, × to delete. Asking about the same paper in two windows at once is fine: both chats are saved, and switching back to the other window merges in what you asked here; if both windows added different follow-ups to the same chat, it is split into two chats and both are kept. The translation model is chosen separately under Settings → Look up &amp; translate; a lightweight model is faster.</p>
+    </section>
+
+    <section id="zotero">
+      <h2><span class="n">3</span>Connect Zotero</h2>
+      <h3>① Turn on Zotero’s local API (required)</h3>
+      <p>Zotero → <b>Settings → Advanced</b> → tick <b>“Allow other applications on this computer to communicate with Zotero”</b>. You can then search, browse by collection and open papers in the reader’s <b>Library</b> (the 📖 toolbar button or <kbd>⌘</kbd><kbd>L</kbd>).</p>
+
+      <h3>② Install the bridge plugin (recommended)</h3>
+      <ol>
+        <li>In the reader, go to Settings → Zotero integration and click “download focus-reader-bridge.xpi” (the file is also in the <code>public</code> folder of the Focus Reader folder).</li>
+        <li>Zotero → <b>Tools → Plugins</b> → gear at the top right → <b>Install Plugin From File…</b>, and choose the <code>.xpi</code> file.</li>
+        <li>Once installed, right-clicking any item shows <b>“Read in Focus Reader”</b>.</li>
+      </ol>
+      <p>With the plugin, annotations created, edited or deleted in the reader are <b>written back to Zotero in real time</b> (as native Zotero annotations, also visible in Zotero’s own reader), and the “Annotations” sidebar can “Save as Zotero note” in one click.</p>
+      <div class="tip"><b>Finding papers by author and year:</b> the Zotero search box on the right of the Library accepts authors and years, e.g. <code>Granovetter 1973</code>, or citation forms such as <code>(Lutter, 2015)</code>, <code>Menger et al. 2006</code>, <code>Bourdieu &amp; Passeron</code>; you can add words from the title. If it isn’t in your library, click “🌐 Find online” (or the button below the list): it searches OpenAlex and Crossref by author and year (ranges like <code>Smith 2010-2015</code> work), ranks first-author matches and highly cited works first, and shows journal quartiles and metrics. “Add to Zotero” creates the item (in the selected collection) and lets Zotero find the PDF; once found, you can open it directly.</div>
+      <div class="tip"><b>Plugin version:</b> currently 1.0.6 (new: add papers found online to Zotero in one click; since 1.0.5: rename PDFs, add local PDFs to Zotero, manage collections and move items, let Zotero find PDFs), for Zotero 7–10. The reader’s service must be running for right-click opening to work. If you installed an older version, just install the new one the same way to replace it (Settings → Zotero integration / the Library show the installed version).</div>
+      <h3>③ Group libraries</h3>
+      <p>The drop-down at the top of the Zotero column in the Library switches between <b>My Library</b> and the <b>group libraries</b> you belong to (it only appears if you have groups); collections and search follow the selected library. Right-clicking a group item in Zotero → “Read in Focus Reader” opens it directly too. Syncing annotations to a group requires edit permission in that group; with view-only permission, Zotero annotations are shown read-only and your new annotations stay in the reader (you can also save an annotated PDF with <kbd>⌘</kbd><kbd>S</kbd>).</p>
+      <h3>④ Adding a PDF to items that have none</h3>
+      <p>Items without a PDF appear greyed out with a <b>“＋ PDF”</b> button: click it to choose a PDF file, or <b>drag a PDF onto that row</b> from Finder / Explorer. The reader stores the file in Zotero as an attachment (like Zotero’s “Add Attachment → File”, copying it into Zotero storage) and opens it. Requires plugin 1.0.4 or later; group libraries require permission to edit files.</p>
+      <h3>⑤ Finding PDFs online</h3>
+      <p>For items without a PDF, click <b>“Find PDF”</b>: the reader looks for legitimate open-access versions (published version, accepted manuscript, preprint) in OpenAlex and Semantic Scholar; “Download and add to Zotero” saves it as an attachment and opens it. Some sites don’t allow programs to download; then click “Open in browser”, download it yourself and drag it onto the row. You can also click <b>“Let Zotero find it”</b> (Zotero’s own “Find Available PDF”, which uses the institutional proxy set up in Zotero) or “Search databases”.</p>
+      <h3>⑥ Renaming, adding to Zotero, managing Zotero collections</h3>
+      <ul>
+        <li><b>Rename</b>: right-click a paper in Recent, Local folders, categories or the Library → “Rename…”. Local PDFs are renamed on disk, and reading position, annotations, categories and links in notes follow; for Zotero items, both the PDF file name and the Zotero title are changed (you can change only the file name).</li>
+        <li><b>Add a local PDF to Zotero</b>: right-click → “Add to Zotero…”, choose the library and collection, and copy it into Zotero storage (recommended) or just link the original file. Bibliographic details the reader has already identified (under “Cite”) are used to create the item; otherwise Zotero retrieves them. Afterwards the paper’s annotations, reading position and linked notes move to the Zotero item, and annotations sync into Zotero.</li>
+        <li><b>Zotero collections</b>: the collection tree in the Library — click to filter; ＋ next to “All items” creates a collection; right-click a collection to create a subcollection, rename it, move it to the top level, copy its PDFs to a folder, or delete it (only the collection; the items stay). <b>Dragging papers onto a collection moves them</b>; hold <kbd>⌥</kbd> (Windows: Alt) while dragging to add them to another collection as well; collections can be dragged into other collections. Right-clicking a paper also offers “Move to collection…” and “Remove from current collection”.</li>
+        <li>These features need plugin <b>1.0.5</b> (adding papers found online needs <b>1.0.6</b>): download it under Settings → Zotero integration, install it via Zotero → Tools → Plugins → Install From File, then restart Zotero once.</li>
+      </ul>
+      <p>Without the plugin it still works: existing Zotero annotations are shown read-only, and <kbd>⌘</kbd><kbd>S</kbd> writes new annotations into the PDF file in Zotero storage, which Zotero shows as “external annotations”.</p>
+    </section>
+
+    <section id="read">
+      <h2><span class="n">4</span>Start reading</h2>
+      <ol>
+        <li><b>Local folders</b>: Library → “Local folders” lets you browse the Desktop, Documents, Downloads, iCloud and recently used folders inside the reader; click a PDF to open it (faster than the system “Open” dialog). “Import ▾” adds a whole folder (with subfolders) to the reader’s categories at once (subfolders become subcategories), or to a new Zotero collection. The save button on a category row and the right-click menu of Zotero collections can <b>copy a batch of PDFs to a folder</b>. The system “Open PDF” dialog also starts in the last folder you used.</li>
+        <li><b>Dragged-in PDFs</b>: browser drag-and-drop only passes the file’s content, not where it lives, so the reader finds it on your computer by name and size (with Spotlight on macOS). Once found, it behaves as if opened with “Open”: you can rename it, show it in its folder and write annotations into that PDF; if the paper is actually in Zotero, it switches to opening it from Zotero. If it can’t be found, right-click → “Locate the file…” and point to it in the dialog. Right-clicking the paper name in the title bar also offers rename and other options.</li>
+        <li><b>Right-click a paper</b> (in Recent, Local folders, categories, Reading status): show in folder, rename, add to Zotero, copy to folder, change reading status, remove from Recent, clear Recent.</li>
+        <li><b>Phone version (reading in spare moments)</b>: on the computer, open Settings → Phone → “Allow phone connections”; connect the phone to the same Wi‑Fi and scan the QR code on screen with its camera (or open the address shown in the phone’s browser and enter the 6-digit pairing code). Pair once and it works from then on. The first time, the phone warns “This connection is not private” (the certificate was generated by your computer); on iPhone tap “Show Details → visit this website”. Then in Safari tap “Share → Add to Home Screen” to use it like an app.
+          <ul>
+            <li><b>Sync</b>: the data lives on the computer and the phone reads the same copy: recent papers, reading status and notes are shared, and reading position carries over both ways (open on the computer where you stopped on the phone, and vice versa). The computer must be on with the reader running.</li>
+            <li><b>Reflow</b>: the PDF text is rearranged into paragraphs for the phone screen (two columns recognised, headers, footers and page numbers removed, broken lines and hyphens joined, headings and footnotes marked); text size, line spacing, theme (light / sepia / dark) and font are adjustable. If a chart or formula is hard to read, tap “View original page” at the end of the page or switch to “Original page”. Tap the middle of the screen to hide the bars.</li>
+            <li><b>Selecting text</b>: long-press a word and keep your finger down while dragging to extend the selection (a phrase, a sentence, several sentences); when you let go a panel opens and translates the selection. Round handles at both ends let you adjust it, and you can tap “Sentence”, “＋ Next sentence” or “Paragraph”. Choose “Highlight” or “Underline” in the panel, then a colour (or “＋ Comment…”) to save it; it appears on the computer and in Zotero too.</li>
+            <li><b>Page by page</b>: Aa → Pages → “Page by page” lays the text out screen by screen; tap the right / left side or swipe to turn pages, tap the middle to show / hide the bars. Choose “Scroll” to scroll like a web page.</li>
+            <li><b>Tables and formulas</b>: detected during reflow and shown in place as a high-resolution capture of the original page (tap to enlarge and pan); pages made entirely of tables or charts show the original page.</li>
+            <li><b>✨ Smart reflow</b>: Aa → Layout → “✨ Smart reflow” uses the cheapest model (the cheapest of the service used for “translation”, e.g. ChatGPT’s luna / mini or Claude’s Haiku) to re-paragraph each page: headings joined on one line, affiliations and footnotes moved to small print, headers and page numbers removed, broken formulas rejoined, without changing the text. Every line is checked: anything left out (e.g. a “Keywords” label or a stray half-line) is sent back to the AI to put in place, and whatever still can’t be placed is added at the end of the page, so no text is lost; if the word count doesn’t match, the result isn’t used. Only pages you read are processed, each once, and the result is stored on the computer for next time (on other devices too). Finished pages are marked ✨ at the end.</li>
+            <li><b>Where you left off</b>: the position is saved as soon as you leave a paper, switch apps or lock the screen; reopening returns there, with a note at the top: “Last read up to p. N (X%) · on the phone / computer · how long ago” and the start of the sentence; tap “Start over” if you prefer. Positions read on the computer are recognised by the phone and vice versa.</li>
+            <li><b>Highlights on original pages</b>: in Aa → Original page, scanned pages and “View original page”, highlights made on the computer, in Zotero and on the phone are drawn on the page; tap one to see its comment. Zotero papers read the latest Zotero annotations live.</li>
+            <li><b>Contents</b>: tap ☰ while reading. It prefers a table of contents tidied by the AI on the computer, then the PDF’s own bookmarks (page-number-only bookmarks are skipped), and otherwise finds headings in the text (larger, all-caps or numbered lines); tap one to jump there. Scanned pages where the two columns are mixed and can’t be reflowed show the original page (pinch to zoom).</li>
+            <li><b>Long-press to translate</b>: long-press any word to see its translation and meaning in that sentence (using the translation model set on the computer); you can also “translate the whole sentence” or “excerpt this sentence to a note” (with its source, clickable on the computer).</li>
+            <li><b>Annotation sync</b>: highlights from the computer (including Zotero) appear in the phone’s reflowed text; tap one to see its comment. On the phone, long-press a word → under “Highlight” in the panel choose the range (this word / sentence / paragraph, or “＋ Next sentence” to extend; the range is marked live), then a colour (or “＋ Comment…”). The highlight is recorded at its position on the original PDF page: it appears on the page when the computer opens the paper or you switch back to the computer window, and Zotero papers sync it into Zotero. Highlights made on the phone can be recoloured, commented or deleted on the phone (once synced to Zotero, delete them on the computer).</li>
+            <li><b>Viewing annotations</b>: tap ✎ while reading; the top shows “Annotations in this paper” (by page, with comments); tap one to jump to it with a flash. In the Library’s “Notes” tab, switch to “Annotations” to list all annotations by paper (from the computer, Zotero and the phone), with search. While writing a note, tap “＋ Insert annotations” to insert selected ones with their source, clickable back to the text.</li>
+            <li><b>Notes and voice memos</b>: read and write the same notes on the phone; tap “🎙 Voice memo” to record into a note, transcribed live where the browser supports it (Chinese / English / French). The computer’s note toolbar has 🎙 too.</li>
+            <li>Security: only paired devices can connect; the pairing code is valid for 15 minutes and changes after each use; Settings → Phone lists paired devices and lets you remove them; turning off “Allow phone connections” blocks everyone on the local network. It can’t connect when you leave your home Wi‑Fi (see Tailscale below).</li>
+            <li><b>Focus reading</b>: tap “Focus” in the footer while reading. The sentence (or line) you are reading gets an orange frame (following the sentence’s shape across lines), other sentences in the paragraph are dimmed and the rest more so; the bars collapse. Tap the screen for the next sentence (or line); tap the top quarter (the left quarter in page-by-page mode) to go back; it scrolls / turns the page automatically. The control bar at the bottom: “Sentence / line” on the left switches between reading by sentence or by line (lines as actually laid out on screen, including hyphenated words split across lines; switching keeps your place and is remembered); ‹ › previous / next sentence (line); ▶ autoplay (moves on sentence by sentence at your reading speed, pausing a little longer at paragraph ends; the screen won’t lock while playing); − + speed (words per minute, remembered); ✕ exit. Tapping the screen pauses autoplay; long-press still translates, highlights and excerpts. Your position is saved at the sentence you are reading. Requires the “Reflow” or “Smart reflow” layout.</li>
+            <li><b>Offline reading (metro, plane)</b>: papers you read are kept on the phone automatically (the last 15); to make sure one is available offline, tap ⬇ “Download to phone” in the footer while reading (you can also finish smart reflow for the remaining pages). The Library’s “Downloaded” tab lists papers on the phone (⬇ = downloaded by you, ◦ = kept automatically); tap <b>⬇ Batch download…</b> there to download a whole batch at once: reading, unread, a reading matrix, or a Zotero collection (that collection only, not its subcollections). A progress bar shows at the top while downloading; don’t lock the screen or switch apps (the page pauses when locked); if it is interrupted, tap again to continue where it stopped. “Clear downloads” removes these files from the phone without affecting the computer or Zotero. When the computer can’t be reached, “Offline” shows at the top left: downloaded papers open as usual, and highlights, comments, notes, reading status and position are stored on the phone and synced automatically when you reconnect (“Synced N offline changes to the computer”). Smart reflow isn’t available offline; word lookup, translation and explanations can use <b>AI on this phone</b>: in Aa (or the “Downloaded” tab) → “AI on this phone (offline translation)”, choose the AI service (<b>DeepSeek</b>: create a key and add credit at platform.deepseek.com, model deepseek-chat; or Anthropic: create a key at platform.claude.com; Opus 5.5 is the best at about $0.01 per lookup, Haiku 5.5 the cheapest at about $0.0005), enter the API key (paid per use), and choose “Only when the computer can’t be reached” (default; otherwise the computer’s subscription is used at no cost) or “Always use the key on this phone”. The key is stored only on that phone and sent directly to the chosen AI service, never through the computer; “Test it” checks the key and “Delete key” removes it from the phone.<br>
+            To open the reader from the home screen with no network at all, iPhone requires a proper certificate: in the Tailscale admin console (login.tailscale.com/admin/dns) click “Enable HTTPS” under “HTTPS Certificates”; after a few minutes the address under Settings → Phone becomes https://your-computer.ts.net:8766/m/ (no more “not secure” warning). Pair again with the new address and add it to the home screen again. Your data always stays on your computer and phone and never goes through any cloud service.</li>
+            <li><b>Using it away from home (Tailscale)</b>: install the free Tailscale on both the Mac and the iPhone and sign in with the same account; the address under Settings → Phone switches automatically to a Tailscale address starting with 100. Scan it to pair once and it connects at home and on mobile data. An iPhone can run only one VPN at a time, so turn off other accelerators while using Tailscale. If it won’t connect, Settings → Phone shows diagnostics (whether the phone’s connection arrived and what went wrong).</li>
+          </ul></li>
+        <li><b>Interface language</b>: Chinese, English and French are available. Each device (computer, phone) asks on first open; afterwards switch any time under Settings → Reading → Interface language on the computer, or in “Aa” on the phone’s reading page (the page reloads once). The default translation language and AI answer language follow the interface language (settings you have already changed stay as they are). This guide is available in all three languages (links at the top).</li>
+        <li><b>Paper rows in the Library</b>: each shows “Author · year · journal” and the journal’s rank; the file path appears only on hover; several copies of the same paper are listed once. Hovering a row shows three buttons: <b>Category / Status / ⋯</b>. <kbd>⌘</kbd>-click selects several, <kbd>⇧</kbd>-click selects a range, and a batch bar appears at the bottom: mark as unread / reading / read, put into reader categories, add to a reading matrix, copy references, copy to folder (<kbd>Esc</kbd> to deselect).</li>
+        <li><b>Reading matrix</b> (“▦ Reading matrix” at the top right of the Library, or ⌘K and type “matrix”): one row per paper, with columns for research question, theory / framework, methods, data / sample, main findings, limitations and relation to my research (you can add columns, rename them, write instructions for the AI and move them). Click <b>✨ AI fills empty cells</b> (or “✨ Fill this row” on a row, or “AI fills this column” in a column menu) and the AI reads each paper in full and writes specific entries with page numbers; tinted cells were written by the AI — please check them; once you edit one it’s yours. Click a cell to edit it; hovering shows <b>✨</b> at its top right to have the AI rewrite just that cell, or “rewrite as I ask” (e.g. “more specific, with sample size”, “only the identification strategy”, “one sentence”, “in English”, optionally building on the current content); if it fails, the original content is restored. Click <b>“My research…”</b> above to describe your research question, subject, data, methods and theory; the AI uses it for the “Relation to my research” column and says specifically what each paper offers to borrow, contrast or argue against (any column can be set to “write in relation to My research” in its menu; to redo vague entries, use “AI rewrites this column” in the column menu — cells you edited are kept). You can <b>copy as a table</b> (paste into Word / Excel), download CSV / Markdown, or insert it into a note. The quickest way is to select several papers in the Library and click “Add to reading matrix…”.</li>
+        <li><b>Management columns and ordering in the reading matrix</b>: the first five columns are <b>Reading priority</b> (tap to choose High / Medium / Low / Not now), <b>Role in the review</b> (background, theoretical source, methods to borrow, contrast or a view to argue against; the AI writes it in relation to “My research”), <b>Author keywords</b> (copied from the paper by the AI), <b>Analysis tags</b> (your own codes, separated by commas or semicolons, shown as tags) and <b>Full-text status / version</b> (published version, preprint, abstract only…; tap to choose). Priority, tags and full-text status are your own judgement, so “AI fills empty cells” skips them (you can switch a column to “Let the AI fill this column too” in its menu); drop-down options can be edited with “Edit options…” in the column menu, or use “Enter my own…” for something not listed. The leftmost <b>#</b> column is the order column: drag <b>⠿</b> to move a row, or click the number to type a new position; drag a column name sideways to move the column. The column menu ▾ also has “Sort by this column” (e.g. put “High” priority first). “＋ Column” lets you choose text, drop-down options or tags.</li>
+        <li><b>Search all</b> (<kbd>⇧</kbd><kbd>⌘</kbd><kbd>F</kbd>, “🔍 Search all” at the top right of the Library, or “Search everything” in ⌘K): searches the full text of papers you have read, your annotations and comments, notes and Ask AI chats together; words separated by spaces must all appear, and "quotes" make a phrase. Click a result to jump to that page / annotation / note / chat. Papers you open are indexed in the background automatically (and updated after text recognition); for papers never opened, click “Index the library” on the search page.</li>
+        <li><b>From reading to writing</b>: when excerpting into notes (select text and press <kbd>E</kbd>, or “Insert into note” from annotations), the source is written as an in-text citation such as <code>(Lutter, 2015, p. 332)</code>, still clickable back to the text (Settings → Cite can switch back to “Title”, page). In the annotation list, <kbd>⌘</kbd>-click to insert only some. When exporting a note, choose <b>“Export Word (sources → in-text citations, references at the end)”</b>: older “Title” sources are also converted to in-text citations and a reference list in your citation style is added at the end.</li>
+        <li><b>Notice bar</b>: prompts that need a decision, such as “You’ve reached the last page — mark as read?” or “New PDF: put it into a reader category?”, appear at the top of the reading area and stay until you click × or act on them; they close automatically when you switch papers.</li>
+        <li><b>The Library is a full page</b>: click 📖 in the toolbar (or <kbd>⌘</kbd><kbd>L</kbd>, or “Library ⤢” at the end of the sidebar tabs) to open it over the reading area: the left column switches between Recent / Reading status / Reader categories / Local folders, and the right column is always Zotero (search, collections, list). Opening a paper returns to reading automatically; <kbd>Esc</kbd> or “← Back to reading” also goes back. The left sidebar now only holds things about the current paper: contents, annotations, cite, vocabulary.</li>
+        <li><b>Two kinds of categories</b>: <b>Zotero collections</b> live in Zotero; <b>reader categories</b> exist only in the reader and can hold Zotero items, local PDFs and notes in any hierarchy you drag. To have them in Zotero too, hover a reader category and click the Z icon “Sync to Zotero collection”: a collection with the same name (and subcollections) is created in Zotero and the papers are added; local PDFs can be copied into Zotero at the same time. After adding more papers, sync again to add them.</li>
+        <li><b>⌘K finds everything</b>: press <kbd>⌘</kbd><kbd>K</kbd> (or 🔍 in the toolbar) and type a few letters to find any command (“rename”, “category”, “read”, “write PDF”, “cite”…) or any paper (by title or author), then press Enter; if nothing matches you can search online. Less frequent actions (write PDF, save as, search databases, find papers online) are in the toolbar’s ⋯ menu.</li>
+        <li><b>Annotations are saved automatically</b>: when “● Annotations not yet written into the PDF file” appears next to the title, the annotations are already stored in the reader and won’t be lost; clicking it (or <kbd>⌘</kbd><kbd>S</kbd>) writes them into the PDF file itself so Preview and Acrobat show them too.</li>
+        <li><b>Putting papers into reader categories</b>: right-click a paper in Recent, Local folders, Reading status or categories → “Put into reader category…” (also in the Zotero list, or type “category” in ⌘K); select several, click again to deselect, or type a name to create one (“Methods/Network analysis” creates two levels). Click <b>✨ AI suggestions</b> and the AI looks at the title, authors, journal and the start of the abstract, picks suitable existing categories (marked ✨) and suggests new ones when none fit (dashed outline; click to select). The first time you open a new local PDF it asks “Put it into a category?”; importing a whole folder also asks where to put it (with AI suggestions).</li>
+        <li><b>Reading status</b>: each paper is <b>Unread / Reading / Read</b>. Merely opening it doesn’t count; <b>annotating it or writing a note linked to it</b> (a note with an excerpt from it) marks it as reading automatically, and reaching the last page asks whether to mark it as read; click the small label next to the title to cycle. Library → “Reading status” lists all papers in these three groups (with author, year, journal and its quartile / metrics, from Zotero or the details identified under “Cite”; papers in categories not yet opened count as unread), and the small dots in lists show the status too.</li>
+        <li><b>Resizing panels</b>: the edges of the sidebar, notebook and Ask AI panels can be dragged (double-click to reset), and in the notebook’s “Split” view the editor / preview divider can be dragged too. When the window gets narrow (split screen), panels shrink proportionally and the PDF keeps a readable width; when very narrow, panels float over the page and clicking the page closes the sidebar.</li>
+        <li><b>Opening files</b>: click “Open PDF”, drag a PDF into the window, or open a Zotero paper from the Library. Next time it returns to where you stopped. Each paper in the Library shows its <b>modification time</b> in Zotero and recent papers show when they were <b>last read</b>; the top of the “Contents” sidebar shows when the file was modified, added to Zotero and last read.</li>
+        <li><b>Focus</b>: press <kbd>F</kbd> (or the focus button in the toolbar). The <b>sentence</b> you are reading gets an orange frame and stays bright, the rest fades, and the toolbar hides (move the mouse to the top to show it).</li>
+        <li><b>Sentence / line</b>: use <b>by sentence</b> for close reading (the frame follows the whole sentence, across lines and pages) and <b>by line</b> for skimming or formulas and tables (one line at a time). Switch with the <b>Sentence | Line</b> toggle at the left of the bottom bar or <kbd>L</kbd>; you stay in place. The marker style can be changed to tint, underline or side bar in <b>Aa</b>.</li>
+        <li><b>Moving between sentences</b>: <kbd>↓</kbd> / <kbd>↑</kbd>, <b>click</b> the sentence you want, or a light <b>two-finger swipe</b> on the trackpad.</li>
+        <li><b>Autoplay</b>: press <kbd>Space</kbd> to start or pause; <kbd>[</kbd> <kbd>]</kbd> slower / faster, or adjust the speed in the pill at the bottom. Selecting text pauses it automatically.</li>
+        <li><b>Lookup</b>: <b>long-press</b> a word (or drag to select a sentence) to open the menu:
+          <ul>
+            <li><b>Translate</b>: the card gives the meaning and explains what it means here in context.</li>
+            <li><b>Ask AI</b>: opens the chat on the right with the passage and its context already attached; just add “How should I understand this?” or tap one of the quick questions.</li>
+            <li>There are also <b>Dictionary</b> (English definitions and pronunciation), <b>Vocabulary</b> and Copy.</li>
+          </ul>
+        </li>
+        <li><b>Night mode</b>: press <kbd>D</kbd>, or choose a theme in <b>Aa</b>.</li>
+        <li><b>Contents</b>: the “Contents” sidebar. PDFs with bookmarks show their own contents (you can switch to “Smart extraction”); otherwise headings at every level are found in the text from numbering (1 / 1.2, I. / II.A, Chapter 1…), common section names (Abstract, Introduction, Méthodologie, References…), larger font sizes and standalone bold / italic / small-caps lines, with headers, footers, footnotes, figure captions and reference entries removed. Click a heading to jump to it; the section you are reading is highlighted. For documents with complex layouts such as reports or books, click <b>AI tidy-up</b>: the candidate headings go to the AI to remove false positives and sort out the levels (uses the “translation” model, a dozen seconds); the result is remembered, and “Use automatic extraction” switches back. For scans, recognise the text first and then click “Extract again”.</li>
+
+        <li><b>Scanned PDFs (images)</b>: on opening, a notice says “This PDF is a scan”; click <b>Recognise text</b> (or the scan icon in the toolbar). On Mac it uses the system’s text recognition (about 1 second per page); on Windows / Linux the open-source Tesseract (about 3 seconds per page; the first time it downloads about 9 MB of English, French and Chinese language data). Both are offline and free and handle mixed English, French and Chinese; recognition starts at the current page and continues forward, and recognised pages can immediately be used with focus, read aloud, word translation and highlighting. Results are remembered for next time. When everything is recognised, click <b>Write into PDF</b> (or the scan icon again) to write the text into the file as an invisible text layer: the pages look exactly the same, but the text can be searched and copied in Preview, Zotero and Acrobat. The original file is backed up first.</li>
+      </ol>
+    </section>
+
+    <section id="annotate">
+      <h2><span class="n">5</span>Annotate and save</h2>
+      <ul>
+        <li><b>Open the markup bar</b>: select text, or simply <b>right-click</b> on text (with nothing selected it selects the word under the mouse; right-clicking an existing highlight opens its edit card).</li>
+        <li><b>Highlight</b>: click a colour dot in the markup bar (or press <kbd>H</kbd> for the default colour). There are 8 colours, matching Zotero 7’s palette, so colours stay the same when synced.</li>
+        <li><b>Underline</b>: “Underline” in the menu (or <kbd>U</kbd>).</li>
+        <li><b>Comment</b>: “Comment” in the menu (or <kbd>C</kbd>); type it and click “Done”.</li>
+        <li><b>Sticky note</b>: press <kbd>N</kbd>, then click anywhere on the page.</li>
+        <li><b>Edit / delete</b>: click an existing highlight or comment dot to change its colour or type, edit the comment or delete it.</li>
+        <li><b>Read the selected word or sentence aloud</b>: the speaker in the markup bar (or <kbd>S</kbd>, press again to stop), in the language and pronunciation of the original.</li>
+        <li><b>Viewing annotations</b>: the “Annotations” sidebar. <b>This paper</b> lists all annotations of the current paper, searchable, filterable by colour and grouped <b>by page / colour / date</b> (each shows when it was added; hover for the exact added and last-edited times); export as Markdown or insert into a note. <b>All papers</b> collects the annotations of every paper (in the reader and in Zotero, including group libraries), filterable by colour, category and keyword; click one to open that paper at that spot.</li>
+      </ul>
+      <h3>Colour meanings (can differ for each paper)</h3>
+      <p>At the top of “Annotations → This paper”, expand <b>Colour meanings</b> and name each colour, e.g. “Yellow = main argument, Red = question, Blue = method, Green = data”. The names then show in the markup bar, filter buttons, group headings and exported notes. They apply to the current paper only; click <b>Make this my default</b> to use the same meanings for all papers you open from then on (each can still be changed).</p>
+      <h3>Saving</h3>
+      <p>Your annotations, reading position and AI chats are <b>saved automatically</b> in the reader. <kbd>⌘</kbd><kbd>S</kbd> <b>writes the annotations into the PDF file itself</b>, so Preview, Acrobat and Zotero show them. Before the first write, the original file is backed up to <code>data/backups</code> in the Focus Reader folder.</p>
+      <p><kbd>⇧</kbd><kbd>⌘</kbd><kbd>S</kbd> saves a new annotated copy of the PDF. For papers opened from Zotero with the plugin installed, <kbd>⌘</kbd><kbd>S</kbd> only syncs to Zotero and doesn’t modify the file (to avoid duplicates in Zotero).</p>
+    </section>
+
+    <section id="notebook">
+      <h2><span class="n">6</span>Notebook and categories</h2>
+      <p>Click the notebook icon in the toolbar (or <kbd>⌘</kbd><kbd>E</kbd>) to open the <b>notebook</b> on the right and write while you read. Drag the panel’s left edge to resize it.</p>
+      <ul>
+        <li><b>Writing notes</b>: write in Markdown, with the editor on top and a live preview below (switch “Edit / Split / Preview” at the top right). Notes save automatically; the bottom shows when the note was created and last saved, and the note list shows each note’s modification time.</li>
+        <li><b>Excerpting</b>: select text in a paper and click “Note” in the markup bar (or press <kbd>E</kbd>); the passage and its source (“Title”, page N) are inserted into the current note; if no note is open, the paper’s reading note is opened or created. <b>Click the source in the preview</b> to jump back to that page. In the “Annotations” sidebar you can also “Insert into note” a filtered batch of annotations.</li>
+        <li><b>Formulas</b>: the <b>∑</b> toolbar button has common templates (fraction, sum, integral, regression equation, matrix…); you can also write <code>$x^2$</code> (inline) or <code>$$ … $$</code> (display).</li>
+        <li><b>Charts</b>: 📊 in the toolbar inserts bar, horizontal bar, line and pie charts; just edit the numbers, e.g. <code>x: 2019, 2020</code>, <code>Income: 30, 45</code>. <b>Flowcharts / mind maps / timelines</b> are under ⇄ (Mermaid syntax).</li>
+        <li><b>Tables, images</b>: ▦ inserts a table; images can be <b>pasted</b> (e.g. screenshots) or dragged into the editor.</li>
+        <li><b>Linked papers and categories</b>: below the note title, “＋ Category” and “＋ Link current paper”; click a linked paper to open it. The note list can be filtered by category or to this paper’s notes only.</li>
+        <li><b>Mind map</b>: switch to “Map” at the top right; the note’s headings (# level 1, ## level 2…) and lists (- point, indent for sub-levels) are drawn as a mind map that can be folded, zoomed and exported as SVG; double-click a node to go back to that line. “AI mind map” turns this note or the current paper into a map (as a new note).</li>
+        <li><b>AI polish</b>: select a word, sentence or paragraph (or nothing, to use the paragraph at the cursor) and click ✨ in the toolbar: polish, more academic, more concise, rewrite as academic English, translate into Chinese, expand, check grammar, or write your own instruction. Changes are marked (green added, struck-through removed); you can replace the original, insert after it or copy.</li>
+        <li><b>Export</b>: the download icon at the top right of a note → <b>Word (.docx)</b>, <b>PDF</b>, <b>Markdown (.md)</b>. In Word, formulas, charts and flowcharts become sharp images, while tables, lists, headings and quotes use native Word formatting; for PDF choose “Save as PDF” in the print window (Windows: “Microsoft Print to PDF”); Markdown embeds images and opens directly in Typora or Obsidian.</li>
+      </ul>
+      <h3>Categories and organising (drag freely, any depth)</h3>
+      <p>The <b>Categories</b> sidebar is a tree you can arrange freely: <b>categories, papers and notes can nest inside each other</b>, e.g. “Chapter 1 › a paper › its note › another paper it led to”, at any depth.</p>
+      <ul>
+        <li><b>New category</b>: type a name in the “New category” box and press Enter; hover a category and click <b>＋</b> to create a subcategory under it.</li>
+        <li><b>Adding papers</b>: click a category name under “Current paper” (click again to remove), or <b>drag</b> the current paper’s title anywhere into the tree. A paper can be in several categories.</li>
+        <li><b>Adding notes</b>: tick categories with “＋ Category” in the notebook, or <b>drag</b> a note from the notebook list anywhere into the tree (e.g. onto a paper, to make it a note under that paper). Click 📓 on a paper row to create a note directly under it.</li>
+        <li><b>Arranging by dragging</b>: drag any row. Dropping on another row’s <b>top / bottom edge</b> (an orange line appears) places it before / after, at the same level; dropping in the <b>middle</b> (the whole row turns orange) puts it one level below. Drop on the dashed box at the bottom to move it to the top level. Hold <kbd>⌥</kbd> (Windows: <kbd>Alt</kbd>) while releasing to <b>put a copy</b> in the new place and keep the original.</li>
+        <li><b>Rename, recolour</b>: hover a category and click ✎ (or double-click the name), Enter to save; click the dot before a category to change its colour.</li>
+        <li><b>Remove, delete</b>: <b>×</b> on a paper / note row removes it from that place (the paper or note itself isn’t deleted); 🗑 on a category row deletes the category, and its contents move up one level. Click ▸ / ▾ at the start of a row to collapse or expand.</li>
+        <li><b>Filtering by category</b>: filtering the notebook or “All papers” annotations by category includes everything at all levels below it.</li>
+      </ul>
+      <p>Notes and categories are stored in <code>data/notes/</code> and <code>data/library.json</code> in the Focus Reader folder; deleted notes first go to <code>data/notes/.trash/</code> and can be recovered.</p>
+    </section>
+
+    <section id="cite">
+      <h2><span class="n">7</span>Citations and references</h2>
+      <p>Click the quotation-mark icon in the toolbar (or <b>Cite</b> in the sidebar). The reader identifies the paper automatically: Zotero items use Zotero’s data; local PDFs are matched by the DOI in the PDF or, failing that, by title in Crossref. If it can’t tell, it lists candidates for you to choose “This is it”, or you can enter a DOI or the details manually; click “Edit” if something is wrong.</p>
+      <h3>Citing this paper</h3>
+      <ul>
+        <li><b>Choose a style</b>: APA, MLA, Chicago (author-date / notes), Harvard, IEEE, Vancouver, Nature, ASA, QJE (common in economics), GB/T 7714 (numeric / author-date), ISO 690 (French). One click switches everywhere; the default style can also be changed under Settings → Cite.</li>
+        <li>The <b>reference entry</b> and the <b>in-text citations</b> (parenthetical, with page, narrative, narrative with page, year only; note styles give the first footnote and the short subsequent form) are all listed; <b>click to copy</b>. Copies are formatted text, so italics are kept in Word and Pages.</li>
+        <li><b>Page numbers match the journal</b>: by default it uses the journal page printed on the current PDF page (e.g. PDF page 3 = p. 331); you can change it to a range like 12–14.</li>
+        <li><b>Export</b>: BibTeX (for LaTeX), RIS, CSL-JSON. After copying, use File → Import from Clipboard in Zotero to add it to your library.</li>
+        <li><b>The quickest way</b>: <kbd>⌘</kbd><kbd>⇧</kbd><kbd>C</kbd> copies this paper’s reference entry; select a sentence in the text and press <kbd>Q</kbd> (or “Cite” in the markup bar) to copy “quotation” (Lutter, 2015, p. 331); French papers use « » quotation marks.</li>
+      </ul>
+      <h3>Works it cites</h3>
+      <ul>
+        <li>Switch to “Works it cites”: each entry is split out of the reference list at the end of the PDF (References, Bibliographie, 参考文献… are all recognised), and with a DOI they are matched to the references the publisher registered with Crossref / OpenAlex.</li>
+        <li>Each entry shows: <b>N citations in text</b> (click to jump to where it is cited, click again for the next one), <b>In Zotero</b> (already in your library; opens directly if there is a PDF), DOI, copy (in the current style), search on Google Scholar. Clicking the entry itself jumps to that reference in the PDF.</li>
+        <li><b>Identify</b>: for unmatched entries, click “Identify N” to look each one up in Crossref (the DOI and full details are needed to change style or export). Books and chapters without DOIs are often not found; when copying, they are appended as written in the PDF.</li>
+        <li><b>Export ▾</b>: copy all in the current style, copy the original text, copy BibTeX / RIS (importable into Zotero), download a .bib file. “Original / APA” above switches how the list is displayed.</li>
+        <li>Scanned PDFs need “Recognise text” first before the reference list can be read.</li>
+      </ul>
+      <h3>Several papers at once</h3>
+      <ul>
+        <li><b>Categories</b>: the quotation-mark button on a category row copies the reference list of every paper in it (and its subcategories), sorted according to the style.</li>
+        <li><b>Notebook</b>: the quotation-mark button in its toolbar inserts in-text citations of the current paper (parenthetical / with current page / narrative), citations of linked papers, or a “References” list at the end.</li>
+        <li><b>Library</b>: right-click a Zotero item to copy its reference, in-text citation, BibTeX or RIS without opening it.</li>
+      </ul>
+      <div class="tip"><b>About going online:</b> identifying papers and looking up references only sends the DOI or title to doi.org, Crossref and OpenAlex (public scholarly metadata services); PDFs are never uploaded. To stay offline, turn this off under Settings → Cite and use Zotero’s data or enter details manually.</div>
+    </section>
+
+    <section id="journals">
+      <h2><span class="n">7½</span>Journal metrics and rankings (finding high-quality work)</h2>
+      <ul>
+        <li><b>Shown automatically</b>: the journal of this paper under “Cite”, every item in the Library’s Zotero list, and every entry with an identified journal under “Works it cites” show a journal badge: the imported quartile / rank (Q1 green, Q2 blue, Q3 yellow, Q4 grey; custom ranks orange) and <b>“Cited 7.9”</b> — OpenAlex’s 2-year mean citedness, computed like the impact factor but not the official JCR value.</li>
+        <li><b>Click a badge for details</b>: 2-year mean citedness, h-index, number of works, publisher, open access or not, fields, plus authoritative lookup sites: JCR / Master Journal List (SSCI, SCIE indexing, official impact factor), SJR, Scopus CiteScore, CAS quartiles, LetPub, HCERES / CNRS, ABS / AJG, CSSCI, DOAJ.</li>
+        <li><b>Importing official quartiles</b>: the list button above the Library’s Zotero list (or “Manage ranking lists…” in the details). SJR is recommended: on scimagojr.com’s journal ranking page click “Download data” to get the CSV and import it directly; Q1–Q4 are recognised automatically. You can import any CSV (CNRS / HCERES journal lists, ABS stars, CSSCI, your institution’s A/B/C list): the first row must be headers, with a “journal name” or “ISSN” column and a “rank / quartile / tier” column.</li>
+        <li><b>Filtering and sorting</b>: above the Library’s Zotero list choose “Q1 only / Q1–Q2 / In a ranking list / Cited ≥ 3”, or sort by “Journal metric high → low”; “Works it cites” can also be sorted by journal metrics so you read work in top journals first.</li>
+        <li>Official JCR impact factors and CAS quartiles need an institutional subscription and can’t be fetched automatically; the details include direct links.</li>
+      </ul>
+    </section>
+
+    <section id="keys">
+      <h2><span class="n">8</span>Shortcuts and gestures</h2>
+      <table>
+        <tr><th>Action</th><th>How</th></tr>
+        <tr><td>Toggle focus</td><td><kbd>F</kbd></td></tr>
+        <tr><td>Sentence / line</td><td><kbd>L</kbd> · bottom bar <b>Sentence | Line</b></td></tr>
+        <tr><td>Next / previous sentence (line in line mode)</td><td><kbd>↓</kbd> <kbd>↑</kbd> (or <kbd>J</kbd> <kbd>K</kbd>) · click · two-finger swipe up / down on the trackpad</td></tr>
+        <tr><td>Next / previous page</td><td><kbd>→</kbd> <kbd>←</kbd> · two-finger swipe left / right</td></tr>
+        <tr><td>Autoplay / pause</td><td><kbd>Space</kbd>; <kbd>[</kbd> <kbd>]</kbd> to change speed</td></tr>
+        <tr><td>Scroll freely while focusing</td><td>hold <kbd>⌥</kbd> and swipe</td></tr>
+        <tr><td>Zoom</td><td><kbd>⌘</kbd><kbd>+</kbd> / <kbd>⌘</kbd><kbd>−</kbd> · pinch on the trackpad</td></tr>
+        <tr><td>Highlight / underline / comment</td><td><kbd>H</kbd> / <kbd>U</kbd> / <kbd>C</kbd> after selecting</td></tr>
+        <tr><td>Translate / Ask AI</td><td><kbd>T</kbd> / <kbd>A</kbd> after selecting · long-press a word</td></tr>
+        <tr><td>Open the markup bar</td><td>select text · <b>right-click</b> on text</td></tr>
+        <tr><td>Read the selected word / sentence aloud</td><td><kbd>S</kbd> after selecting (press again to stop)</td></tr>
+        <tr><td>Excerpt to note · open notebook</td><td><kbd>E</kbd> after selecting · <kbd>⌘</kbd><kbd>E</kbd></td></tr>
+        <tr><td>Sticky note</td><td><kbd>N</kbd></td></tr>
+        <tr><td>Day / night</td><td><kbd>D</kbd></td></tr>
+        <tr><td>Save annotations / save as</td><td><kbd>⌘</kbd><kbd>S</kbd> / <kbd>⇧</kbd><kbd>⌘</kbd><kbd>S</kbd></td></tr>
+        <tr><td>Open PDF · sidebar · Ask AI · settings</td><td><kbd>⌘</kbd><kbd>O</kbd> · <kbd>⌘</kbd><kbd>B</kbd> · <kbd>⌘</kbd><kbd>J</kbd> · <kbd>⌘</kbd><kbd>,</kbd></td></tr>
+        <tr><td>Read current sentence aloud (read-aloud extension)</td><td><kbd>R</kbd>; with the toolbar speaker on, autoplay reads as it goes</td></tr>
+        <tr><td>Close pop-up / pause</td><td><kbd>Esc</kbd></td></tr>
+      </table>
+      <div class="tip"><b>Gesture tip:</b> in “One line per swipe” mode a light flick is enough; to move faster continuously, switch to “Move continuously with swipe distance” under Settings → Trackpad gestures and adjust the sensitivity.</div>
+    </section>
+
+    <section id="tune">
+      <h2><span class="n">9</span>Settings</h2>
+      <p><b>Aa</b> in the toolbar quickly adjusts theme, zoom, dimming, context lines, marker style, reading speed and gestures. More options are in <b>Settings</b>:</p>
+      <table>
+        <tr><th>Settings page</th><th>What you can adjust</th></tr>
+        <tr><td>Reading</td><td>Interface language, theme, night brightness, zoom, fit width / page, maximum page width, page spacing, hiding the toolbar while focusing</td></tr>
+        <tr><td>Focus</td><td>Sentence / line, marker style (outline, tint, underline, side bar) and outline thickness, dimming amount and style, edge softness, padding, context lines and brightness, position on screen, scrolling, transitions, skipping headers / footers / small text, two-column detection</td></tr>
+        <tr><td>Read aloud</td><td>Read-aloud language (detected automatically by default), speech rate, downloading the open-source Kokoro voices, which voice to use for each language (with preview)</td></tr>
+        <tr><td>Autoplay</td><td>Reading speed (words per minute), minimum time per line, paragraph pause, page-turn pause, pausing on selection</td></tr>
+        <tr><td>Trackpad gestures</td><td>Swipe to change line, line change behaviour, sensitivity, rubber-band feedback, swipe to turn pages, pinch to zoom, line-change sound</td></tr>
+        <tr><td>Look up &amp; translate</td><td>Automatic menu, long-press duration, target language, translation model and reasoning effort, context lines attached</td></tr>
+        <tr><td>AI models</td><td>Default model, reasoning effort, attached context (selection / current page / full text), answer language, quick questions, additional prompt; accounts and keys for each provider</td></tr>
+        <tr><td>Annotations</td><td>Default colour, author name, backup before writing, automatic Zotero sync</td></tr>
+      </table>
+    </section>
+
+    <section id="ext">
+      <h2><span class="n">10</span>Extensions</h2>
+      <p>Three extensions are included and can be turned on or off under Settings → Extensions (reload the page to apply):</p>
+      <ul>
+        <li><b>Read aloud</b>: with the toolbar speaker on, autoplay reads each sentence aloud <b>in the language of the original</b> and moves on when done; press <kbd>R</kbd> to read the current sentence. Choose the voice and speed under Settings → Read aloud; for more natural voices, download the open-source Kokoro voices there.</li>
+        <li><b>English dictionary</b>: “Dictionary” in the selection menu shows phonetics, pronunciation and English definitions (free, uses no AI allowance).</li>
+        <li><b>Vocabulary</b>: “Vocabulary” in the selection menu saves a word with its sentence, and the AI adds a short in-context gloss; the “Vocabulary” sidebar exports CSV for Anki; <b>click a word to jump back to it in the text</b> (the paper opens automatically).</li>
+      </ul>
+      <p>To write your own extension, create a <code>.js</code> file in the <code>extensions</code> folder of the Focus Reader folder; see “Writing extensions” in <code>README.md</code>.</p>
+    </section>
+
+    <section id="faq">
+      <h2><span class="n">11</span>FAQ</h2>
+      <details open>
+        <summary>The page says “Failed to fetch”, “Can’t reach the local Focus Reader service” or “127.0.0.1 refused to connect”</summary>
+        <p>The reader’s local service isn’t running (for example the Terminal window running it was closed, or autostart was turned off). Open <b>Focus Reader</b> from the Dock / desktop / applications menu, which starts the service first; or run the installer again (Mac: <code>Mac-Install.command</code>; Windows: <code>Windows-Install.bat</code>; Linux: <code>bash Linux-Install.sh</code>), which sets up autostart again. Then reload the page.</p>
+        <p>If it still won’t open with autostart on, the log is at <code>data/server.log</code> in the Focus Reader folder; send the last few lines to whoever is helping you.</p>
+      </details>
+      <details>
+        <summary>Terminal says “cd: no such file or directory”</summary>
+        <p>Terminal isn’t in the Focus Reader folder. The simplest fix is to double-click the install / start script (Mac: <code>Mac-Start.command</code>; Windows: <code>Windows-Start.bat</code>); or type <code>cd </code> (cd followed by a space), drag the Focus Reader folder into the Terminal window, press Return and then run <code>npm start</code>.</p>
+      </details>
+      <details>
+        <summary>Port 8765 is in use (EADDRINUSE)</summary>
+        <p>The reader is already running; just open <code>http://127.0.0.1:8765/</code>. If you really want another port, run <code>PORT=8877 npm start</code> in Terminal (Windows PowerShell: <code>$env:PORT=8877; npm start</code>).</p>
+      </details>
+      <details>
+        <summary>Zotero says the plugin is incompatible</summary>
+        <p>Use the latest <code>focus-reader-bridge.xpi</code> (1.0.6, for Zotero 7–10); remove the old version on Zotero’s plugin page before installing.</p>
+      </details>
+      <details>
+        <summary>“Cite” identified the wrong paper, or none at all</summary>
+        <p>Click “Edit” to correct it, or “Identify again” to choose from the candidates; you can also enter a DOI. Your corrections are stored in the reader (the Zotero item isn’t changed). Crossref occasionally limits lookups; if it says it is rate-limiting, try again in a minute or two.</p>
+      </details>
+      <details>
+        <summary>The Zotero library says “Local API not enabled” or “Zotero isn’t running”</summary>
+        <p>Start Zotero, tick the option in step ① of “Connect Zotero”, then click “Refresh”.</p>
+      </details>
+      <details>
+        <summary>Translation or Ask AI says “not signed in” or “not set up”</summary>
+        <p>Go to Settings → AI models and click “Sign in” on the relevant card, or enter an API key. Also check that the model selected at the top of the Ask AI panel is from the service you are signed in to.</p>
+      </details>
+      <details>
+        <summary>The voice sounds robotic / I want a more natural voice / it isn’t reading in the original language</summary>
+        <p><b>Recommended: download the open-source Kokoro voices.</b> Settings → Read aloud → “Open-source voices (Kokoro)” → Download (about 350 MB, once). It is a small open-source speech model (Apache-2.0) synthesised on your computer: no internet, no account, no cost, and much more natural than the basic system voices. Once downloaded, “Automatic” prefers it; 9 English, 8 Chinese and 1 French voice can be chosen in the drop-down, with “Preview”. Each start takes 1–2 seconds to synthesise, and during autoplay the next sentence is prepared while reading, so there are no pauses between sentences. Numbers, years and percentages in English text are read in English.</p>
+        <p><b>You can also use the Mac’s built-in premium voices:</b> Settings → Read aloud → expand “You can also use the Mac’s built-in premium voices” and click “Open system voice settings” (or open System Settings → Accessibility → Spoken Content yourself), click the ⓘ next to “System voice” or “Manage Voices…”, download voices marked “(Premium)” or “(Enhanced)” (for English we recommend Zoe, Ava, Evan), go back to the reader, press <kbd>⌘</kbd><kbd>R</kbd> and choose it in the drop-down. Siri voices are reserved for the system and can’t be used by web pages.</p>
+        <p><b>Windows:</b> the built-in voices sound rather robotic; when the reader is opened in Microsoft Edge (the installed icon uses Edge by default), the drop-down also offers Microsoft’s “Online (Natural)” voices, which sound great but need internet. On Linux we recommend the open-source Kokoro voices.</p>
+        <p>If the language is wrong: keep “Read-aloud language” on “Detect automatically”. It first determines the document’s main language from the first few pages (French, say), and reads headings, short sentences and sentences with only names and numbers in that language; it only switches voice for whole sentences clearly in another language (e.g. an English quotation in a French paper). If a document is still misjudged, set “Read-aloud language” to a fixed language such as Français.</p>
+      </details>
+      <details>
+        <summary>Sentences are split wrongly / I want to read line by line</summary>
+        <p>Formulas and tables occasionally confuse sentence boundaries. Press <kbd>L</kbd> (or click <b>Line</b> in the bottom bar) to read by line, and again to go back to sentences; you can also click where you want to read.</p>
+      </details>
+      <details>
+        <summary>Focus mode does nothing / it says “scan” or “no text layer”</summary>
+        <p>This is a scanned PDF (images) with no text. Click <b>Recognise text</b> in the notice or the scan icon in the toolbar; once recognised, focus, read aloud and word translation work normally (see “Scanned PDFs” under “Start reading”). Recognition quality depends on the scan; skewed, blurry or handwritten pages may contain errors.</p>
+      </details>
+      <details>
+        <summary>The reading order is wrong (two-column papers jump lines)</summary>
+        <p>Check that “Detect two-column layouts” is on under Settings → Focus; if a particular page has an unusual layout, click the line you want to read to jump there.</p>
+      </details>
+      <details>
+        <summary>Annotations can’t be written into the PDF</summary>
+        <p>A few encrypted PDFs don’t allow changes. The annotations are still saved in the reader; try saving a copy with <kbd>⇧</kbd><kbd>⌘</kbd><kbd>S</kbd>.</p>
+      </details>
+      <details>
+        <summary>Where is my data stored?</summary>
+        <p>Everything is in <code>data</code> in the Focus Reader folder: <code>config.json</code> (models and keys), <code>state</code> (each document’s annotations, reading position and AI chats), <code>backups</code> (original files backed up before writing). When moving to a new computer, copy <code>data</code> along with the rest.</p>
+      </details>
+    </section>
+  </main>
+</div>
+</body>
+</html>
