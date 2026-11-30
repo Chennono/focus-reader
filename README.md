@@ -71,6 +71,22 @@ From version 1.0.7 the plugin updates itself: Zotero checks `zotero-plugin/updat
 
 The plugin source is in `zotero-plugin/`. To release a new version: `node tools/release-plugin.mjs 1.0.8` (sets the version, updates `updates.json`, rebuilds `public/focus-reader-bridge.xpi`), commit, then push a tag `plugin-v1.0.8`; the *Zotero plugin release* workflow publishes it.
 
+## Journal metrics and rankings
+
+Focus Reader was built for research in **economics, management and sociology**, and its journal ranking features were set up and tested with lists from those fields: SJR, the HCERES list for economics and management (2021) and the AERES list for sociology (2013).
+
+**No ranking list is included in the repository.** Out of the box you get:
+
+- **OpenAlex metrics for every field**, fetched automatically and cached for 30 days: two-year mean citedness (computed like an impact factor), h-index, open access, publisher.
+- **Links to official sources** in each journal's details: JCR / Master Journal List, SJR, Scopus CiteScore, the CAS (中科院) ranking and others. Official JCR impact factors and CAS quartiles need an institutional subscription, so they can't be fetched automatically.
+
+For quartiles and grades, **download the list for your own field** and import it as CSV (Library → Zotero list → list button, or "Manage ranking lists…" in a journal's details):
+
+- **SJR** (all fields, free, recommended): on [scimagojr.com](https://www.scimagojr.com/journalrank.php) click "Download data"; Q1–Q4 are recognised automatically.
+- **Any other list** (CNRS / HCERES for your discipline, ABS / AJG, FT50, UTD24, CSSCI, your university's list…): any CSV with a journal title or ISSN column and a rank column. Headers such as `title`, `journal`, `titre`, `期刊`, `issn`, `rank`, `rating`, `rang`, `catégorie`, `quartile`, `AJG`, `等级` or `分区` are recognised.
+
+Imported lists are stored in your own `data/journals/` and are never uploaded.
+
 ## Privacy
 
 - The server listens on 127.0.0.1 only. API calls need a per-installation token and check the Host header, so other websites cannot use them.

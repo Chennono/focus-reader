@@ -181,6 +181,20 @@ zotero-plugin/        Zotero 桥接插件源码
 data/                 运行时数据：配置、阅读进度与标注、备份、下载的开源声音（已加入 .gitignore）
 ```
 
+## 期刊排名的适用范围
+
+Focus Reader 是为**经济学、管理学和社会学**研究做的，期刊排名功能也是用这些学科的表配置和测试的：SJR、HCERES 经管类期刊表（2021）、AERES 社会学期刊表（2013）。
+
+**仓库里不附带任何排名表**（作者自己导入的表在个人的 `data/journals/` 里，不会上传）。装好后自动就有的是：
+
+- **OpenAlex 指标，所有学科都有**：2 年平均被引（算法同影响因子）、h 指数、是否开放获取、出版社，自动获取，缓存 30 天。
+- **官方查询链接**：期刊详情里有 JCR / Master Journal List、SJR、Scopus CiteScore、中科院分区等。JCR 官方影响因子和中科院分区需要学校订阅，不能自动获取。
+
+要分区或等级，请**下载自己学科的排名表**，以 CSV 导入（书库 Zotero 列表上方的列表按钮，或期刊详情里的“管理排名表…”）：
+
+- **SJR**（全学科、免费、推荐）：在 [scimagojr.com](https://www.scimagojr.com/journalrank.php) 点 “Download data”，自动识别 Q1–Q4。
+- **其他任何表**（其他学科的 CNRS / HCERES 表、ABS / AJG、FT50、UTD24、CSSCI、学校的分级目录……）：只要 CSV 里有期刊名或 ISSN 一列、等级一列即可；表头写 `title`、`journal`、`titre`、`期刊`、`刊名`、`issn`、`rank`、`rating`、`rang`、`catégorie`、`quartile`、`AJG`、`等级`、`分区`、`级别` 等都能认出。
+
 ## 说明与限制
 
 - 服务只监听 127.0.0.1，接口需要页面内的令牌，并校验 Host，其他网站无法调用。
