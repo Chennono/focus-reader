@@ -1,6 +1,6 @@
 // 本地文件：书库里的“本地文件夹”（比系统对话框快）、整个文件夹导入分类或 Zotero、把一批 PDF 导出到文件夹、
 // 改 PDF 名字（Zotero 里的文献名一起改）、把本地 PDF 加进 Zotero。
-import { h, api, toast, stripTags, fmtTime } from './util.js';
+import { h, api, toast, stripTags, fmtTime, OS } from './util.js';
 import { icon } from './icons.js';
 import { app } from './app.js';
 import { library } from './library.js';
@@ -425,8 +425,26 @@ export function localDocMenu(e, doc, after) {
   }
   items.push([__('放进阅读器分类…'), () => import('./categorypick.js').then((m) => m.pickCategories([{ id: doc.id, title: doc.title, path: doc.path, zoteroKey: doc.zoteroKey, zoteroLib: doc.zoteroLib }]))]);
   items.push(...statusMenuItems(doc.id));
+  if (isLocal) items.push([OS === 'win' ? __('移到回收站…') : __('移到废纸篓…'), () => trashDoc(doc)]);
   if (after) items.push(...after);
   menuAt(e.clientX, e.clientY, items);
+}
+
+// 把本地 PDF 移到废纸篓 / 回收站：能找回；阅读进度、标注、笔记的记录留在阅读器里（文件放回原处后照常可用）
+export async function trashDoc(doc) {
+  const title = stripTags(doc.title || doc.path.split(/[\\/]/).pop());
+  const where = OS === 'win' ? __('回收站') : __('废纸篓');
+  if (!confirm(__`把《${title}》移到${where}？\n\n文件在${where}里可以找回。阅读进度、标注和笔记的记录会保留，放回原处后照常可用。`)) return;
+  const current = app.doc && (app.doc.id === doc.id || (doc.path && app.doc.path === doc.path));
+  if (current) await app.docs.persistNow().catch(() => {});
+  try {
+    await api('/api/trash', { method: 'POST', json: { path: doc.path } });
+  } catch (err) { toast(err.message, { error: true }); return; }
+  if (current) { await app.tabs.closeTab(app.doc.id); toast(__`已移到${where}：${title}`); return; }
+  app.tabs?.list.some((t) => t.id === doc.id) && app.tabs.closeTab(doc.id);
+  document.querySelectorAll('.recent-item, .lib-item, .doc-row').forEach((el) => { if (el._doc && (el._doc.id === doc.id || el._doc.path === doc.path)) el.remove(); });
+  toast(__`已移到${where}：${title}`);
+  app.sidebar?.refresh?.();
 }
 
 export { fmtTime };

@@ -12,6 +12,7 @@
 
 - **逐句聚焦**：一次读一句或一行，用键盘、点击、触摸板或自动播放往下走；能识别双栏排版。
 - **翻译和问 AI**：选中单词或段落，给出结合上下文的翻译，或者直接提问。可以用 Claude / ChatGPT 订阅，也可以填 API Key（DeepSeek、OpenAI、Gemini 等）。
+- **标签页**：同时打开几篇文献，像浏览器标签一样切换。
 - **Zotero**：直接打开文库里的文献，标注和笔记双向同步。
 - **标注和引用**：高亮、评论、便签写进 PDF；APA、芝加哥、MLA、GB/T 7714 等格式一键复制参考文献。
 - **文献综述**：笔记本和文献矩阵，把多篇文献放在一起比较。
@@ -43,7 +44,7 @@
 | **Windows** 10 / 11 | [FocusReader-Windows.zip](https://github.com/Chennono/focus-reader/releases/latest/download/FocusReader-Windows.zip) | 双击 `Windows-Install.bat`。如果提示“无法验证发布者”，点**运行**（或**更多信息 → 仍要运行**）：脚本没有付费签名。解压前在压缩包上右键 → 属性 → 勾选“解除锁定”，就不会出现这个提示。 |
 | **Linux** | [FocusReader-Linux.zip](https://github.com/Chennono/focus-reader/releases/latest/download/FocusReader-Linux.zip) | 在终端运行 `bash Linux-Install.sh` |
 
-装好后阅读器会在登录后自动运行，点图标就能打开。其余用法都在使用说明里：下载的文件夹中有 `使用说明.html`（另有英文版 `guide.en.html`、法文版 `guide.fr.html`），阅读器的设置里也能直接打开。
+装好后阅读器会在登录后自动运行，点图标就能打开。发布新版本后，阅读器会提示，点一下就能自动更新（设置 → 更新）。其余用法都在使用说明里：下载的文件夹中有 `使用说明.html`（另有英文版 `guide.en.html`、法文版 `guide.fr.html`），阅读器的设置里也能直接打开。
 
 ## 更多说明
 
@@ -65,6 +66,8 @@
 | 保存标注 | `⌘S` 写入 PDF（首次会在 `data/backups` 备份原文件）；`⇧⌘S` 另存为 | `Ctrl+S`；`Ctrl+Shift+S` 另存为 |
 | 打开 PDF · 侧栏 · 笔记本 · 问 AI · 设置 | `⌘O` · `⌘B` · `⌘E` · `⌘J` · `⌘,` | `Ctrl+O` · `Ctrl+B` · `Ctrl+E` · `Ctrl+J` · `Ctrl+,` |
 | 搜索命令和文献 | `⌘K` | `Ctrl+K` |
+| 上一个 / 下一个标签 · 第 1–9 个 | `⇧⌘[` / `⇧⌘]` · `⌘1`…`⌘9` | `Ctrl+Shift+[` / `Ctrl+Shift+]` · `Ctrl+1`…`Ctrl+9` |
+| 关闭当前标签 | `⌥⌘W` 或鼠标中键点标签 | `Ctrl+Alt+W` 或鼠标中键点标签 |
 | 夜间模式 | `D` | 同左 |
 
 完整列表见 设置 → 快捷键（在 Windows / Linux 上自动显示为 Ctrl）。
@@ -129,6 +132,8 @@ Focus Reader 是为**经济学、管理学和社会学**研究做的，期刊排
 - 扫描版 PDF 需要先点“识别文字”（OCR：macOS 用 Vision，Windows / Linux 用 Tesseract.js，第一次下载约 9 MB 语言数据到 `data/ocr-lang/`）；识别结果缓存在 `data/ocr/`，写入 PDF 前原文件备份到 `data/backups/`。
 - 加密的 PDF 可能无法写入标注，标注仍保存在阅读器里。
 - 打开 / 保存对话框使用系统原生面板（Linux 需要 zenity 或 kdialog）；没有时退回到浏览器的上传 / 下载。
+
+- 检查新版本：启动时和之后每 12 小时向 GitHub 的公开接口查询最新版本，不发送任何个人信息；可以在 设置 → 更新 里关掉。
 
 </details>
 

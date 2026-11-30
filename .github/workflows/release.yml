@@ -29,6 +29,8 @@ jobs:
         run: |
           mkdir dist
           for p in macOS Windows Linux; do bash tools/make-package.sh dist "$p"; done
+          # the in-app updater checks these before installing
+          (cd dist && sha256sum FocusReader-*.zip > SHA256SUMS.txt && cat SHA256SUMS.txt)
           ls -la dist
       - name: Test the Linux package from a fresh unzip
         run: |
@@ -39,7 +41,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/FocusReader-macOS.zip dist/FocusReader-Windows.zip dist/FocusReader-Linux.zip \
+          gh release create "$GITHUB_REF_NAME" dist/FocusReader-macOS.zip dist/FocusReader-Windows.zip dist/FocusReader-Linux.zip dist/SHA256SUMS.txt \
             --title "Focus Reader ${GITHUB_REF_NAME#v}" --latest \
             --notes "Download the zip for your system, unzip it, and run the installer inside (Node.js 20 or later is needed):
 

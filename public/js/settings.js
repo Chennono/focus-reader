@@ -84,6 +84,9 @@ export const SCHEMA = [
     { key: 'zoteroSync', label: __('自动同步到 Zotero'), help: __('需要安装桥接插件'), type: 'toggle', default: true },
     { key: 'zoteroEmbed', label: __('Zotero 文献也写入 PDF 文件'), help: __('开启后 Zotero 会同时显示嵌入的标注，可能重复'), type: 'toggle', default: false },
   ] },
+  { section: 'updates', title: __('更新'), desc: __('新版本发布在 GitHub 上；阅读器会检查并提示，点一下就能更新'), fields: [
+    { key: 'updateCheck', label: __('自动检查新版本'), help: __('启动后和之后每 12 小时问一次 GitHub，有新版本就在顶部提示'), type: 'toggle', default: true },
+  ] },
 ];
 
 const DEFAULTS = Object.fromEntries(SCHEMA.flatMap((s) => s.fields.map((f) => [f.key, f.default])));

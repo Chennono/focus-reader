@@ -21,7 +21,7 @@ Interface text is written in Chinese in the source and wrapped as `__('…')` (o
 
 1. Set `"version"` in `package.json` (for example `1.0.1`) and commit.
 2. Push a matching tag: `git tag v1.0.1 && git push origin v1.0.1`.
-3. The *Release* workflow builds `FocusReader-macOS.zip`, `FocusReader-Windows.zip` and `FocusReader-Linux.zip`, installs and tests the Linux one from a fresh unzip, and publishes them. The README's download links point at `releases/latest/download/…`, so they update automatically.
+3. The *Release* workflow builds `FocusReader-macOS.zip`, `FocusReader-Windows.zip` and `FocusReader-Linux.zip`, installs and tests the Linux one from a fresh unzip, and publishes them. The README's download links point at `releases/latest/download/…`, so they update automatically. The workflow also publishes `SHA256SUMS.txt`; the in-app updater (`update-local.mjs`) refuses to install a package whose checksum doesn't match, backs up the files it replaces in `data/update-backup-<version>/`, runs `npm install` when the dependencies changed, and restarts the server. Copies with a `.git` folder are never updated automatically. To test an update locally, point `FOCUS_READER_UPDATE_URL` at a JSON file shaped like GitHub's *latest release* response.
 
 ## Zotero plugin
 

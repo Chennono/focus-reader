@@ -21,6 +21,7 @@ import { mergeChats } from './public/js/chatmerge.js';
 import { createSearch } from './search-local.mjs';
 import { createMobile, pairPage } from './mobile-local.mjs';
 
+import { createUpdater } from './update-local.mjs';
 import { t as __, withLang, langOf, curLang } from './i18n-server.mjs';
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const APP_VERSION = JSON.parse(fss.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'package.json'), 'utf8')).version;
@@ -46,6 +47,7 @@ const localTts = createLocalTts(DATA);
 const ocr = createOcr(DATA);
 // 笔记本与分类
 const notes = createNotes(DATA);
+const updater = createUpdater({ root: ROOT, dataDir: DATA, version: APP_VERSION, port: PORT }); // 检查 / 安装新版本
 const mobile = createMobile({ dataDir: DATA, port: Number(process.env.MOBILE_PORT || 8766) }); // 手机端（局域网）
 // 全部内容搜索（全文、标注、笔记、AI 对话）；allAnnotations 在下面定义（函数声明会提升）
 const searcher = createSearch({ dataDir: DATA, stateDir: STATE_DIR, notes, recentFile: RECENT_FILE, allAnnotations: async () => allAnnotations(await loadConfig()) });
@@ -232,6 +234,28 @@ function checkPdfPath(p) {
   const abs = path.resolve(expandHome(String(p || '')));
   if (!abs.toLowerCase().endsWith('.pdf')) throw Object.assign(new Error(__('只允许读写 .pdf 文件')), { status: 400 });
   return abs;
+}
+
+// 移到废纸篓：macOS 用访达（之后可以“放回原处”），Windows 用回收站，Linux 用 gio / kioclient
+async function moveToTrash(file) {
+  const run = (cmd, args) => new Promise((resolve, reject) => execFile(cmd, args, { timeout: 20000 }, (err, _o, stderr) => (err ? reject(new Error(String(stderr || err.message).trim())) : resolve())));
+  if (process.platform === 'darwin') {
+    try { return await run('osascript', ['-e', 'on run argv', '-e', 'tell application "Finder" to delete (POSIX file (item 1 of argv) as alias)', '-e', 'end run', file]); } catch {}
+    // 没给访达的控制权限时：直接放进 ~/.Trash（不能“放回原处”，但能从废纸篓拖回来）
+    const trash = path.join(os.homedir(), '.Trash');
+    const ext = path.extname(file), base = path.basename(file, ext);
+    let dest = path.join(trash, path.basename(file));
+    for (let i = 2; fss.existsSync(dest); i++) dest = path.join(trash, `${base} ${i}${ext}`);
+    return fs.rename(file, dest);
+  }
+  if (process.platform === 'win32') {
+    const ps = `Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($env:FR_TRASH_FILE, 'OnlyErrorDialogs', 'SendToRecycleBin')`;
+    return new Promise((resolve, reject) => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { env: { ...process.env, FR_TRASH_FILE: file }, timeout: 20000 }, (err, _o, stderr) => (err ? reject(new Error(String(stderr || err.message).trim())) : resolve())));
+  }
+  for (const [cmd, args] of [['gio', ['trash', file]], ['kioclient5', ['move', file, 'trash:/']], ['trash-put', [file]]]) {
+    try { return await run(cmd, args); } catch {}
+  }
+  throw Object.assign(new Error(__('这台电脑上找不到移到回收站的工具（需要 gio、kioclient5 或 trash-cli）')), { status: 501 });
 }
 
 function osascript(lines) {
@@ -1065,6 +1089,10 @@ async function handleApi(req, res, url) {
   const q = url.searchParams;
   const m = req.method;
 
+  if (p === '/api/update/check' && m === 'GET') return send(res, 200, await updater.check({ force: q.get('force') === '1' }));
+  if (p === '/api/update/install' && m === 'POST') return send(res, 200, await updater.install());
+  if (p === '/api/update/status' && m === 'GET') return send(res, 200, updater.status());
+
   if (p === '/api/status' && m === 'GET') {
     const cfg = await loadConfig();
     const [subs, zotero] = await Promise.all([allSubscriptions(cfg, { fresh: q.get('fresh') === '1' }), zoteroStatus(cfg)]);
@@ -1379,6 +1407,19 @@ async function handleApi(req, res, url) {
       });
       return send(res, 200, { ok: true });
     }
+  }
+
+  // 把本地 PDF 移到废纸篓 / 回收站（能找回，不是永久删除）；Zotero 里的附件不走这里，要在 Zotero 里删
+  if (p === '/api/trash' && m === 'POST') {
+    const body = await readJSONBody(req);
+    let file;
+    try { file = checkPdfPath(body.path); } catch (e) { return fail(res, e.status || 400, e.message); }
+    if (!fss.existsSync(file)) return fail(res, 404, __('文件不存在（可能已被移动或删除）'));
+    const zdir = (await loadConfig()).zotero.dataDir;
+    if (zdir && file.startsWith(path.join(expandHome(zdir), 'storage') + path.sep)) return fail(res, 400, __('这是 Zotero 管理的文件，请在 Zotero 里删除这个条目'));
+    await moveToTrash(file);
+    await serial(RECENT_FILE, async () => writeJSON(RECENT_FILE, (await readJSON(RECENT_FILE, [])).filter((x) => x.id !== `path:${file}` && x.path !== file)));
+    return send(res, 200, { ok: true });
   }
 
   // 在访达 / 资源管理器 / 文件管理器里显示这个 PDF

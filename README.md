@@ -12,6 +12,7 @@ English · [中文](README.zh-CN.md) &nbsp;|&nbsp; Interface in English, França
 
 - **Sentence focus**: read one sentence or line at a time, by key, click, trackpad or autoplay. Handles two-column layouts.
 - **Translate and ask AI**: select a word or passage for a translation in context, or ask a question about it. Works with your Claude or ChatGPT subscription, or an API key (DeepSeek, OpenAI, Gemini…).
+- **Tabs**: open several papers at once and switch between them, like browser tabs.
 - **Zotero**: open papers from your library; highlights and notes sync both ways.
 - **Annotate and cite**: highlights, comments and sticky notes saved into the PDF; references in APA, Chicago, MLA and other styles.
 - **Literature review**: a notebook and a reading matrix to compare papers side by side.
@@ -43,7 +44,7 @@ You need [Node.js](https://nodejs.org/) 20 or later (free; choose the LTS versio
 | **Windows** 10 / 11 | [FocusReader-Windows.zip](https://github.com/Chennono/focus-reader/releases/latest/download/FocusReader-Windows.zip) | Double-click `Windows-Install.bat`. If Windows warns about an unknown publisher, click **Run** (or **More info → Run anyway**): the scripts aren't code-signed. Unblocking the zip first (right-click → Properties → Unblock) avoids the warning. |
 | **Linux** | [FocusReader-Linux.zip](https://github.com/Chennono/focus-reader/releases/latest/download/FocusReader-Linux.zip) | Run `bash Linux-Install.sh` in a terminal |
 
-The reader then starts at login and opens from its own icon. Everything else is in the user guide, which comes with the download (`guide.en.html`, `guide.fr.html`, `使用说明.html`) and opens from Settings in the app.
+The reader then starts at login and opens from its own icon. When a new version is released, the reader shows a notice and can update itself in one click (Settings → Updates). Everything else is in the user guide, which comes with the download (`guide.en.html`, `guide.fr.html`, `使用说明.html`) and opens from Settings in the app.
 
 ## More details
 
@@ -66,6 +67,8 @@ The reader then starts at login and opens from its own icon. Everything else is 
 | Save annotations into the PDF / save as | `⌘S` / `⇧⌘S` | `Ctrl+S` / `Ctrl+Shift+S` |
 | Open PDF · sidebar · notebook · ask AI · settings | `⌘O` · `⌘B` · `⌘E` · `⌘J` · `⌘,` | `Ctrl+O` · `Ctrl+B` · `Ctrl+E` · `Ctrl+J` · `Ctrl+,` |
 | Search commands and papers | `⌘K` | `Ctrl+K` |
+| Previous / next tab · tab 1–9 | `⇧⌘[` / `⇧⌘]` · `⌘1`…`⌘9` | `Ctrl+Shift+[` / `Ctrl+Shift+]` · `Ctrl+1`…`Ctrl+9` |
+| Close the current tab | `⌥⌘W` or middle-click | `Ctrl+Alt+W` or middle-click |
 
 The full list is in Settings → Keyboard shortcuts, which shows Ctrl automatically on Windows and Linux. Trackpad gestures (swipe between lines, pinch to zoom) are designed for the Mac trackpad; on other systems they depend on the trackpad driver.
 
@@ -119,6 +122,7 @@ Imported lists are stored in your own `data/journals/` and are never uploaded.
 - The server listens on 127.0.0.1 only. API calls need a per-installation token and check the Host header, so other websites cannot use them.
 - Everything personal lives in the `data/` folder: settings, keys, reading positions, annotations, notes, AI chats, phone pairing. It is excluded from git and from `tools/make-package.sh`.
 - Text you send to translation or AI goes to the provider you chose. Citation lookups query Crossref and OpenAlex; journal metrics query OpenAlex.
+- To check for new versions, the reader asks GitHub's public API for the latest release at startup and every 12 hours (no personal data is sent). Turn this off under Settings → Updates.
 - The phone server is off until you enable it in Settings → Phone. Phones must pair with a six-digit code; only a hash of each device cookie is stored.
 
 </details>

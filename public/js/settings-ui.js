@@ -22,7 +22,7 @@ export const SHORTCUTS = [
   ['H / U', __('高亮 / 下划线选中文字')], ['T', __('翻译选中文字')], ['A', __('把选中文字发给 AI')], ['C', __('评论选中文字')],
   ['S', __('朗读选中的词或句子（再按一次停止）')], ['E', __('把选中文字加到笔记')], ['Q', __('复制选中的原文 +（作者, 年份, 页码）')], ['⇧ ⌘ C', __('复制本篇的参考文献条目（默认引用格式）')], [__('右键'), __('打开标记栏（没有选区时选中鼠标下的词）')], ['⌘ E', __('打开 / 关闭笔记本')],
   ['⌘ K', __('搜索功能和文献（命令面板）')], ['⌘ L', __('书库')], ['⌘ S', __('把标注写入 PDF 文件 / 同步 Zotero（标注本身随时自动保存）')], ['⇧ ⌘ S', __('另存为带标注的 PDF')], ['⌘ O', __('打开 PDF')], ['⌘ B', __('侧栏')],
-  ['⌘ J', __('问 AI 面板')], ['⌘ + / ⌘ −', __('放大 / 缩小')], ['⌘ ,', __('设置')], ['Esc', __('关闭弹出层 / 暂停')],
+  ['⌘ J', __('问 AI 面板')], ['⇧ ⌘ [ / ⇧ ⌘ ]', __('上一个 / 下一个标签')], ['⌘ 1…9', __('跳到第几个标签')], ['⌥ ⌘ W', __('关闭当前标签（也可以中键点标签）')], ['⌘ + / ⌘ −', __('放大 / 缩小')], ['⌘ ,', __('设置')], ['Esc', __('关闭弹出层 / 暂停')],
   [__('⌥ + 滑动'), __('聚焦模式下自由滚动')], [__('长按文字'), __('取词并弹出菜单')],
 ];
 
@@ -126,6 +126,7 @@ export class SettingsModal {
       for (const f of schema.fields) content.append(fieldRow(f));
       if (schema.section === 'ai') this.#providers(content);
       if (schema.section === 'speech') this.#voices(content);
+      if (schema.section === 'updates') this.#updates(content);
       content.append(h('div', { style: { marginTop: '16px' } }, h('button.btn.small', { onclick: () => { schema.fields.forEach((f) => settings.reset(f.key)); this.render(); } }, __('恢复本页默认值'))));
     } else if (this.section === 'zotero') this.#zotero(content);
     else if (this.section === 'mobile') this.#mobile(content);
@@ -472,6 +473,25 @@ export class SettingsModal {
       } }, __('保存并重新检测'))),
     );
     for (const k of ['zoteroSync', 'zoteroEmbed']) box.append(fieldRow(fieldOf(k)));
+  }
+
+  // 当前版本、手动检查、立即更新
+  async #updates(box) {
+    const line = h('div.status-line', { style: { fontSize: '13px', margin: '14px 0 8px' } }, __('正在检查…'));
+    const btns = h('div.row', { style: { gap: '8px', flexWrap: 'wrap' } });
+    box.append(line, btns);
+    const draw = (info, err) => {
+      const { checkForUpdate, installUpdate } = this.updateMod;
+      btns.replaceChildren(h('button.btn.small', { onclick: async () => { line.textContent = __('正在检查…'); const i = await checkForUpdate({ manual: true }); draw(i); } }, __('检查更新')));
+      if (err || !info) { line.textContent = err ? __`检查失败：${err}` : __('检查失败'); return; }
+      if (!info.newer) { line.textContent = __`当前版本 ${info.current}，已经是最新的`; return; }
+      line.textContent = __`当前版本 ${info.current}，可以更新到 ${info.latest}`;
+      if (info.canInstall) btns.prepend(h('button.btn.small.primary', { onclick: () => installUpdate(info) }, __`更新到 ${info.latest}`));
+      else btns.append(h('span.muted.small-text', {}, info.blockerMessage || ''));
+      btns.append(h('a.btn.small', { href: info.page, target: '_blank', rel: 'noopener' }, __('更新内容')));
+    };
+    this.updateMod = await import('./update.js');
+    api('/api/update/check').then((i) => draw(i), (e) => draw(null, e.message));
   }
 
   #extensions(box) {

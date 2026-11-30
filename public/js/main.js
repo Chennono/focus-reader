@@ -26,6 +26,7 @@ import { installStatusTracking } from './status.js';
 import { installResizers } from './resize.js';
 
 import { t as __ } from '/js/i18n.js';
+import { installTabs, restoreActive, step as tabStep, jump as tabJump, closeTab } from './tabs.js';
 const appEl = $('#app');
 const viewer = new Viewer($('#viewer'), $('#pages'));
 app.viewer = viewer;
@@ -92,6 +93,7 @@ $('#btnMore').onclick = (e) => {
     [__('文献矩阵'), () => import('./matrix.js').then((m) => m.openMatrix())],
     [__('在全部内容里搜索…（⇧⌘F）'), () => import('./search.js').then((m) => m.openSearch(''))],
     d && !$('#btnOcr').classList.contains('hidden') ? [__('识别文字（OCR）'), () => $('#btnOcr').click()] : null,
+    d?.path && !d.zotero ? [OS === 'win' ? __('把这个 PDF 移到回收站…') : __('把这个 PDF 移到废纸篓…'), () => import('./localfiles.js').then((m) => m.trashDoc(d))] : null,
     [__('所有功能…（⌘K）'), () => import('./palette.js').then((m) => m.openPalette())],
     [__('快捷键一览（?）'), () => app.settingsModal.open('shortcuts')],
   ].filter(Boolean)));
@@ -99,6 +101,7 @@ $('#btnMore').onclick = (e) => {
 // 标题旁的“● 标注未写入 PDF”：点一下就写入
 $('#saveState').addEventListener('click', () => { if ($('#saveState').classList.contains('clickable')) app.docs.save(); });
 app.openDialog = () => openDialog();
+installTabs();
 // 把翻译模型、目标语言等同步给手机端（手机上没有电脑浏览器里的设置）
 const pushPrefs = debounce(() => api('/api/mobile/prefs', { method: 'PUT', json: { translateModel: S.translateModel, translateEffort: S.translateEffort, targetLang: S.targetLang, aiModel: S.aiModel, aiEffort: S.aiEffort, replyLang: S.replyLang, citeStyle: S.citeStyle } }).catch(() => {}), 1500);
 bus.on('settings', pushPrefs);
@@ -203,11 +206,11 @@ bus.on('document:open', updateImmersive);
 let revealTimer;
 window.addEventListener('mousemove', (e) => {
   if (!appEl.classList.contains('immersive')) return;
-  const near = e.clientY < 56 || e.clientY > window.innerHeight - 70;
+  const near = e.clientY < (appEl.classList.contains('has-tabs') ? 90 : 56) || e.clientY > window.innerHeight - 70;
   if (near) {
     appEl.classList.add('reveal');
     clearTimeout(revealTimer);
-  } else if (appEl.classList.contains('reveal') && !e.target.closest('#topbar, #bottombar')) {
+  } else if (appEl.classList.contains('reveal') && !e.target.closest('#topbar, #tabbar, #bottombar')) {
     clearTimeout(revealTimer);
     revealTimer = setTimeout(() => appEl.classList.remove('reveal'), 700);
   }
@@ -257,6 +260,10 @@ document.addEventListener('keydown', (e) => {
       quickCopy();
       return;
     }
+    // 标签页：⇧⌘[ / ⇧⌘] 上一个 / 下一个，⌘1…⌘9 跳到第几个，⌥⌘W 关闭当前标签
+    if (e.shiftKey && !e.altKey && (key === '[' || key === '{' || key === ']' || key === '}')) { e.preventDefault(); tabStep(key === '[' || key === '{' ? -1 : 1); return; }
+    if (!e.shiftKey && !e.altKey && /^[1-9]$/.test(key) && (app.tabs?.list.length || 0) > 1) { e.preventDefault(); tabJump(Number(key)); return; }
+    if (e.altKey && e.code === 'KeyW' && app.doc) { e.preventDefault(); closeTab(app.doc.id); return; }
     const handlers = {
       s: () => app.docs.save({ saveAs: e.shiftKey }),
       o: openDialog,
@@ -339,6 +346,7 @@ async function boot() {
   if (app.doc) return; // 启动过程中已经打开了文档（比如点了最近阅读），不再按地址重复打开
   if (hash.get('zotero')) await app.docs.open({ kind: 'zotero', key: hash.get('zotero'), lib: hash.get('lib') || '' });
   else if (hash.get('path')) await app.docs.open({ kind: 'path', path: hash.get('path') });
+  else await restoreActive(); // 地址里没指定：打开上次的标签
   if (!app.doc) renderEmptyRecent();
 }
 
@@ -349,4 +357,5 @@ window.addEventListener('hashchange', () => {
 });
 
 boot();
+import('./update.js').then((m) => m.scheduleUpdateChecks()); // 新版本提示
 window.focusReader = app; // 方便在控制台调试

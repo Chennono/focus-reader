@@ -87,7 +87,7 @@ npm start
 
 1. 改 `package.json` 里的 `"version"`（比如 `1.0.1`）并提交。
 2. 推送同名标签：`git tag v1.0.1 && git push origin v1.0.1`。
-3. GitHub 的 “Release” 流程会打出 `FocusReader-macOS.zip`、`FocusReader-Windows.zip`、`FocusReader-Linux.zip`，把 Linux 包解压后重新安装测试一遍，再发布。README 里的下载链接指向 `releases/latest/download/…`，会自动变成最新版。
+3. GitHub 的 “Release” 流程会打出 `FocusReader-macOS.zip`、`FocusReader-Windows.zip`、`FocusReader-Linux.zip`，把 Linux 包解压后重新安装测试一遍，再发布。README 里的下载链接指向 `releases/latest/download/…`，会自动变成最新版。发布时还会附上 `SHA256SUMS.txt`：阅读器里的自动更新（`update-local.mjs`）校验不通过就不安装；被替换的旧文件备份到 `data/update-backup-版本号/`；依赖有变化时跑 `npm install`；最后重启服务。带 `.git` 的源码文件夹不会自动更新。本地测试更新：让 `FOCUS_READER_UPDATE_URL` 指向一个和 GitHub “latest release” 接口格式一样的 JSON。
 
 本地打包：`tools/make-package.sh [输出目录] [all|macOS|Windows|Linux]`，带系统名时只保留那个系统的安装脚本。
 

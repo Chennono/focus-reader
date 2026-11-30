@@ -166,6 +166,7 @@
       <p>任何系统也都可以在终端里手动启动（先进入 Focus Reader 文件夹），然后在浏览器打开 <code>http://127.0.0.1:8765/</code>：</p>
       <pre><code>npm install
 npm start</code></pre>
+      <div class="tip"><b>更新：</b>有新版本时，阅读器顶部会出现“Focus Reader x.y.z 可以更新了”，点<b>立即更新</b>，它会下载、校验、安装并自动重启，大约半分钟；你的设置、标注、笔记和阅读记录都不会动，被替换的旧文件备份在 <code>data/update-backup-旧版本号/</code>。也可以在 设置 → 更新 里手动检查，或关掉自动检查。用 git 下载的源码不会自动安装（会覆盖你的改动），请用 <code>git pull</code>。Zotero 插件 1.0.7 起由 Zotero 自己更新。</div>
     </section>
 
     <section id="ai">
@@ -231,6 +232,8 @@ npm start</code></pre>
         <li><b>本地文件夹</b>：书库 →“本地文件夹”，直接在阅读器里浏览桌面、文稿、下载、iCloud 和最近用过的文件夹，点 PDF 就打开（比系统的“打开”对话框快）。“导入 ▾”可以把整个文件夹（含子文件夹）一次加进阅读器的分类（子文件夹变成子分类），或加进 Zotero 的新分类。分类那一行的保存按钮、Zotero 分类的右键菜单可以把一批 PDF <b>复制到某个文件夹</b>。“打开 PDF”的系统对话框也会从上次的文件夹开始。</li>
         <li><b>拖进来的 PDF</b>：浏览器拖放只给文件内容、不告诉阅读器文件放在哪，所以阅读器会按文件名和大小在电脑上找到它（macOS 用 Spotlight），找到后就和用“打开”打开的一样：能改名、在文件夹中显示、把标注写进这个 PDF；如果这篇其实在 Zotero 里，会改为从 Zotero 打开。实在找不到时，右键选“找到文件位置…”在对话框里指给它。标题栏的文献名上点右键也有改名等选项。</li>
         <li><b>右键文献</b>（最近阅读、本地文件夹、分类、阅读状态里）：在文件夹中显示、改名、加入 Zotero、复制到文件夹、改阅读状态、从最近阅读中删除、清空最近阅读。</li>
+        <li><b>同时打开几篇（标签页）</b>：从书库、最近阅读、Zotero 或“打开 PDF”再打开一篇，会在工具栏下面出现标签栏，像浏览器一样点标签切换；每篇都回到离开时读到的位置。已经开着的文献再点一次会切到它的标签，不会重复打开。拖动标签可以排序，点 × 或用鼠标中键关闭，右键可以“关闭其他标签”。下次打开阅读器时，上次的标签都还在。聚焦模式下标签栏和工具栏一起隐藏。</li>
+        <li><b>删除 PDF</b>：右键文献 →“移到废纸篓…”（Windows 上是“移到回收站…”），或者对正在读的这篇用工具栏 ⋯ →“把这个 PDF 移到废纸篓…”。文件可以从废纸篓找回，阅读进度、标注和笔记会保留。Zotero 里的文献请在 Zotero 里删除。</li>
         <li><b>手机版（碎片时间阅读）</b>：电脑上打开 设置 → 手机 →“允许手机连接”，手机连同一个 Wi‑Fi，用相机扫屏幕上的二维码（或在手机浏览器打开显示的地址、输入 6 位配对码），配对一次以后直接用。第一次打开会提示“此连接非私人连接”（证书是你的电脑自己生成的），iPhone 点“显示详细信息 → 访问此网站”即可；再在 Safari 里“分享 → 添加到主屏幕”，就像一个 App。
           <ul>
             <li><b>同步</b>：数据都在电脑上，手机读的是同一份：最近阅读、阅读状态、笔记都一样；阅读位置两边互相接着读（手机上读到哪，电脑打开时就到哪，反过来也一样）。电脑要开着、阅读器在运行。</li>
@@ -393,6 +396,8 @@ npm start</code></pre>
         <tr><td>打开 PDF · 侧栏 · 问 AI · 设置</td><td><kbd>⌘</kbd><kbd>O</kbd> · <kbd>⌘</kbd><kbd>B</kbd> · <kbd>⌘</kbd><kbd>J</kbd> · <kbd>⌘</kbd><kbd>,</kbd></td><td><kbd>Ctrl</kbd><kbd>O</kbd> · <kbd>Ctrl</kbd><kbd>B</kbd> · <kbd>Ctrl</kbd><kbd>J</kbd> · <kbd>Ctrl</kbd><kbd>,</kbd></td></tr>
         <tr><td>朗读当前句（朗读扩展）</td><td colspan="2"><kbd>R</kbd>；工具栏喇叭开启后，自动播放会边读边走</td></tr>
         <tr><td>关闭弹出层 / 暂停</td><td colspan="2"><kbd>Esc</kbd></td></tr>
+      <tr><td>上一个 / 下一个标签 · 跳到第几个</td><td><kbd>⇧</kbd><kbd>⌘</kbd><kbd>[</kbd> / <kbd>⇧</kbd><kbd>⌘</kbd><kbd>]</kbd> · <kbd>⌘</kbd><kbd>1</kbd>…<kbd>9</kbd></td><td><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>[</kbd> / <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>]</kbd> · <kbd>Ctrl</kbd><kbd>1</kbd>…<kbd>9</kbd></td></tr>
+        <tr><td>关闭当前标签</td><td><kbd>⌥</kbd><kbd>⌘</kbd><kbd>W</kbd> · 鼠标中键点标签</td><td><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>W</kbd> · 鼠标中键点标签</td></tr>
       </table>
       <div class="tip"><b>Windows / Linux：</b>⌘ 换成 <kbd>Ctrl</kbd>，⌥ 换成 <kbd>Alt</kbd>，⇧ 换成 <kbd>Shift</kbd>。使用说明其他地方写的 ⌘ 快捷键也照此换算；阅读器里的按钮提示在 Windows / Linux 上会直接显示 Ctrl。触摸板手势以 Mac 为准，其他系统视触摸板驱动而定。</div>
       <div class="tip"><b>手势小贴士：</b>“每次滑动一行”模式下，轻轻一扫就够了；想连续快走，可以在 设置 → 触摸板手势 里改成“按滑动距离连续切行”，并调整灵敏度。</div>
