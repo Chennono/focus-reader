@@ -16,7 +16,7 @@ Please include your operating system and version, your Node.js version (`node -v
    ```
 
 3. There is no build step: edit the files and reload the page (restart the server after changing a `.mjs` file).
-4. Run `npm test` before opening a pull request. GitHub runs the same checks on macOS, Windows and Linux with Node 20, 22 and 24.
+4. Run `npm test` before opening a pull request. GitHub runs the same checks on Windows and Linux with Node 20, 22 and 24, and on macOS with Node 22.
 
 Please keep pull requests focused on one change, and describe how you checked it.
 

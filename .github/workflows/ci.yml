@@ -1,7 +1,9 @@
 name: CI
 
 on:
+  # branches only: a version tag is built and tested by the Release workflow
   push:
+    branches: ['**']
   pull_request:
 
 permissions:
@@ -14,8 +16,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
         node: [20, 22, 24]
+        # GitHub has few macOS machines and jobs sometimes wait until they are cancelled;
+        # one Node version on macOS is enough to catch Mac-specific problems
+        include:
+          - os: macos-latest
+            node: 22
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
