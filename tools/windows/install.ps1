@@ -60,7 +60,7 @@ Say (T '安装完成' 'Done')
 Write-Host (T '· 以后双击桌面上的 Focus Reader 打开（也可以在开始菜单里搜索 Focus Reader，右键可固定到任务栏）。' '· Double-click Focus Reader on the desktop to open it (or search for it in the Start menu; right-click to pin it to the taskbar).')
 Write-Host (T '· 翻译和问 AI：打开设置 → AI 模型，登录自己的 ChatGPT / Claude 账号，或填写 API Key。' '· Translation and AI: Settings → AI models, then sign in to your ChatGPT / Claude account or enter an API key.')
 Write-Host (T '· 朗读想要更自然的声音：设置 → 朗读 → 下载开源声音 Kokoro（约 350 MB）。' '· More natural read-aloud voices: Settings → Read aloud → download the open-source Kokoro voices (about 350 MB).')
-Write-Host (T '· 连接 Zotero：见使用说明的“连接 Zotero”一节，插件文件在 public\focus-reader-bridge.xpi。' '· Zotero: see the guide’s Zotero section; the plugin file is public\focus-reader-bridge.xpi.')
+Write-Host (T '· 连接 Zotero：见使用说明的“连接 Zotero”一节，插件文件在 public\focus-reader-bridge.xpi。' '· Zotero: see the Zotero section of the guide; the plugin file is public\focus-reader-bridge.xpi.')
 Start-Process $wscript -ArgumentList ('"' + (Join-Path $Root 'tools\windows\open.vbs') + '"')
 $guide = switch ($UiLang) { 'zh' { '使用说明.html' } 'fr' { 'guide.fr.html' } default { 'guide.en.html' } }
 Start-Process (Join-Path $Root $guide)
