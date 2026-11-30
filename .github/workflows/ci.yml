@@ -18,11 +18,8 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
         node: [20, 22, 24]
-        # GitHub has few macOS machines and jobs sometimes wait until they are cancelled;
-        # one Node version on macOS is enough to catch Mac-specific problems
-        include:
-          - os: macos-latest
-            node: 22
+        # macOS runs weekly in macos.yml: GitHub often has no free Mac runner, and a cancelled
+        # job would mark every commit as failed
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

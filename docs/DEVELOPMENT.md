@@ -55,4 +55,4 @@ Reload the page to load a new extension; turn extensions on and off in Settings 
 
 ## Tests
 
-`npm test` checks that every source file parses, that the English and French translations match, that the PowerShell installers have no curly quotes, and that the server starts with an empty data folder and answers its main requests. GitHub runs it on Windows and Linux with Node 20, 22 and 24, and on macOS with Node 22.
+`npm test` checks that every source file parses, that the English and French translations match, that the PowerShell installers have no curly quotes, and that the server starts with an empty data folder and answers its main requests. GitHub runs it on Windows and Linux with Node 20, 22 and 24 for every change, and on macOS (Node 22) weekly or on demand (Actions → macOS → Run workflow).

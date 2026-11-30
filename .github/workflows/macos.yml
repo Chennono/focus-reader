@@ -1,0 +1,25 @@
+name: macOS
+
+# GitHub's macOS runners are often busy, and a job that never gets a runner is cancelled and
+# marks the commit as failed. So the Mac test runs weekly and on demand (Actions → macOS →
+# Run workflow) instead of on every push.
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: macos-latest · Node 22
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
