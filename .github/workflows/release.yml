@@ -44,7 +44,7 @@ jobs:
             --notes "Download the zip for your system, unzip it, and run the installer inside (Node.js 20 or later is needed):
 
           - **macOS**: FocusReader-macOS.zip, then right-click Mac-Install.command → Open
-          - **Windows**: FocusReader-Windows.zip, then double-click Windows-Install.bat
+          - **Windows**: FocusReader-Windows.zip, then double-click Windows-Install.bat. If Windows warns about an unknown publisher, click Run (the scripts are not code-signed); unblocking the zip before unzipping (right-click → Properties → Unblock) avoids the warning.
           - **Linux**: FocusReader-Linux.zip, then run bash Linux-Install.sh
 
           The user guide (English, French, Chinese) is inside the zip and in the app's Settings."

@@ -85,7 +85,7 @@
   </nav>
 
   <main>
-    <p class="langs"><b>中文</b> · <a href="/guide?lang=en">English</a> · <a href="/guide?lang=fr">Français</a></p>
+    <p class="langs"><b>中文</b> · <a href="guide.en.html">English</a> · <a href="guide.fr.html">Français</a></p>
     <h1>Focus Reader 安装使用说明</h1>
     <p class="lead">一个在本机运行的 PDF 精读器：逐行聚焦、夜间模式、划词翻译、问 AI、PDF 标注、边读边写的笔记本，并和 Zotero 双向同步。所有文件都只在你的电脑上处理。</p>
 
@@ -114,7 +114,7 @@
       <p>Mac、Windows、Linux 都能用。先把压缩包<b>解压</b>到一个固定的位置（比如“文稿”或“文档”文件夹；以后不要移动它），再按你的系统做：</p>
       <div class="grid">
         <div class="feat"><b>Mac</b><span>在 <code>Mac-Install.command</code> 上点<b>右键 → 打开</b>（第一次会提示“来自身份不明的开发者”，再点“打开”）。</span></div>
-        <div class="feat"><b>Windows 10 / 11</b><span>双击 <code>Windows-Install.bat</code>。如果出现蓝色的“Windows 已保护你的电脑”，点<b>更多信息 → 仍要运行</b>。</span></div>
+        <div class="feat"><b>Windows 10 / 11</b><span>双击 <code>Windows-Install.bat</code>。Windows 可能提示<b>“无法验证发布者”</b>或蓝色的<b>“Windows 已保护你的电脑”</b>：这是因为安装脚本没有付费的数字签名，并不是有问题。点<b>运行</b>，或<b>更多信息 → 仍要运行</b>即可；安装时会解除整个文件夹的锁定，之后不会再提示。想一开始就不出现：<b>解压前</b>在压缩包上右键 → 属性 → 勾选“解除锁定” → 确定，再解压。</span></div>
         <div class="feat"><b>Linux</b><span>在终端里进入 Focus Reader 文件夹，运行 <code>bash Linux-Install.sh</code>。</span></div>
       </div>
       <div class="tip">安装程序会：检查 Node.js（没有的话会打开下载页，装好后再运行一次安装）、安装依赖（第一次约 1–2 分钟，需要联网）、设为<b>登录后自动在后台运行</b>，并生成带图标的 <b>Focus Reader</b>（Mac：“应用程序”里，可拖到程序坞；Windows：桌面和开始菜单，右键可固定到任务栏；Linux：应用菜单）。装好后直接看第 2 部分“连接 AI”。</div>

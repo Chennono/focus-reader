@@ -40,7 +40,7 @@
 | | 下载 | 然后 |
 | --- | --- | --- |
 | **macOS** | [FocusReader-macOS.zip](https://github.com/Chennono/focus-reader/releases/latest/download/FocusReader-macOS.zip) | 在 `Mac-Install.command` 上右键 → 打开 |
-| **Windows** 10 / 11 | [FocusReader-Windows.zip](https://github.com/Chennono/focus-reader/releases/latest/download/FocusReader-Windows.zip) | 双击 `Windows-Install.bat` |
+| **Windows** 10 / 11 | [FocusReader-Windows.zip](https://github.com/Chennono/focus-reader/releases/latest/download/FocusReader-Windows.zip) | 双击 `Windows-Install.bat`。如果提示“无法验证发布者”，点**运行**（或**更多信息 → 仍要运行**）：脚本没有付费签名。解压前在压缩包上右键 → 属性 → 勾选“解除锁定”，就不会出现这个提示。 |
 | **Linux** | [FocusReader-Linux.zip](https://github.com/Chennono/focus-reader/releases/latest/download/FocusReader-Linux.zip) | 在终端运行 `bash Linux-Install.sh` |
 
 装好后阅读器会在登录后自动运行，点图标就能打开。其余用法都在使用说明里：下载的文件夹中有 `使用说明.html`（另有英文版 `guide.en.html`、法文版 `guide.fr.html`），阅读器的设置里也能直接打开。

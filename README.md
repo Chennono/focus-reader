@@ -40,7 +40,7 @@ You need [Node.js](https://nodejs.org/) 20 or later (free; choose the LTS versio
 | | Download | Then |
 | --- | --- | --- |
 | **macOS** | [FocusReader-macOS.zip](https://github.com/Chennono/focus-reader/releases/latest/download/FocusReader-macOS.zip) | Right-click `Mac-Install.command` → Open |
-| **Windows** 10 / 11 | [FocusReader-Windows.zip](https://github.com/Chennono/focus-reader/releases/latest/download/FocusReader-Windows.zip) | Double-click `Windows-Install.bat` |
+| **Windows** 10 / 11 | [FocusReader-Windows.zip](https://github.com/Chennono/focus-reader/releases/latest/download/FocusReader-Windows.zip) | Double-click `Windows-Install.bat`. If Windows warns about an unknown publisher, click **Run** (or **More info → Run anyway**): the scripts aren't code-signed. Unblocking the zip first (right-click → Properties → Unblock) avoids the warning. |
 | **Linux** | [FocusReader-Linux.zip](https://github.com/Chennono/focus-reader/releases/latest/download/FocusReader-Linux.zip) | Run `bash Linux-Install.sh` in a terminal |
 
 The reader then starts at login and opens from its own icon. Everything else is in the user guide, which comes with the download (`guide.en.html`, `guide.fr.html`, `使用说明.html`) and opens from Settings in the app.

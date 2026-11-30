@@ -23,6 +23,7 @@ import { createMobile, pairPage } from './mobile-local.mjs';
 
 import { t as __, withLang, langOf, curLang } from './i18n-server.mjs';
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const APP_VERSION = JSON.parse(fss.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'package.json'), 'utf8')).version;
 const PORT = Number(process.env.PORT || 8765);
 const HOST = '127.0.0.1';
 // FOCUS_READER_DATA 可以换一个数据文件夹（测试用，不碰平时的数据）
@@ -1067,7 +1068,7 @@ async function handleApi(req, res, url) {
   if (p === '/api/status' && m === 'GET') {
     const cfg = await loadConfig();
     const [subs, zotero] = await Promise.all([allSubscriptions(cfg, { fresh: q.get('fresh') === '1' }), zoteroStatus(cfg)]);
-    return send(res, 200, { version: '1.0.0', config: publicConfig(cfg, subs), zotero });
+    return send(res, 200, { version: APP_VERSION, config: publicConfig(cfg, subs), zotero });
   }
 
   if (p === '/api/login' && m === 'POST') {
@@ -1682,6 +1683,9 @@ async function handleRequest0(req, res, { remote = false } = {}) {
       const gl = ['zh', 'en', 'fr'].includes(url.searchParams.get('lang')) ? url.searchParams.get('lang') : langOf(req);
       return send(res, 200, await fs.readFile(path.join(ROOT, gl === 'zh' ? '使用说明.html' : `guide.${gl}.html`)), MIME['.html']);
     }
+    // 使用说明顶部的语言链接直接写文件名（这样直接双击打开 html 时也能切换），这里按同样的名字给
+    const guideFile = { '/guide.en.html': 'guide.en.html', '/guide.fr.html': 'guide.fr.html', '/使用说明.html': '使用说明.html' }[decodeURIComponent(url.pathname)];
+    if (guideFile) return send(res, 200, await fs.readFile(path.join(ROOT, guideFile)), MIME['.html']);
     if (url.pathname === '/zotero/updates.json') {
       return send(res, 200, { addons: { 'focus-reader-bridge@local': { updates: [] } } });
     }
