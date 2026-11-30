@@ -10,7 +10,7 @@ ZIP="$OUT/$NAME-$VERSION.zip"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
-rsync -a --exclude node_modules --exclude data --exclude .git --exclude tree.json --exclude .DS_Store --exclude '*.log' "$DIR/" "$STAGE/$NAME/"
+rsync -a --exclude node_modules --exclude data --exclude .git --exclude docs --exclude tree.json --exclude .DS_Store --exclude '*.log' "$DIR/" "$STAGE/$NAME/"
 chmod +x "$STAGE/$NAME"/*.command "$STAGE/$NAME"/*.sh "$STAGE/$NAME"/tools/*.sh "$STAGE/$NAME"/tools/linux/*.sh
 rm -f "$ZIP"
 # 用 Python 打包：中文文件名会标记为 UTF-8（微信、Windows 解压不乱码），并保留可执行权限

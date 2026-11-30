@@ -6,6 +6,8 @@ A local PDF reader for close reading of academic papers. It highlights the sente
 
 The interface is available in English, French and Chinese.
 
+<p align="center"><img src="docs/images/focus.gif" alt="Focus mode: the frame moves from sentence to sentence while the rest of the page fades, then switches to night mode" width="100%"></p>
+
 ## Features
 
 - **Sentence focus**: a frame follows the sentence you are reading, even across lines and columns, and the rest of the page fades. Switch to line-by-line, step with ↑ ↓ or the trackpad, or let it autoplay at your reading speed. Two-column layouts are read in the right order; running headers, footers and figure captions are skipped.
@@ -21,6 +23,24 @@ The interface is available in English, French and Chinese.
 - **Scanned PDFs**: text recognition with macOS Vision or Tesseract.js on other systems.
 - **Phone**: a companion web app for phone browsers (built and tested on iPhone) on the same network (or via Tailscale). It reflows PDFs for small screens, has the same focus mode, highlights that sync back, offline downloads, and translation with your own DeepSeek or Anthropic key when the computer is off.
 - **Extensions**: add menu items, toolbar buttons, panels and reading-event hooks with a small JavaScript file.
+
+## Screenshots
+
+<table>
+<tr>
+<td colspan="2"><img src="docs/images/translate.png" alt="Translation card for a selected word"><br><sub><b>Translate a word or passage</b>: a definition plus what it means in this paper (here into Chinese).</sub></td>
+</tr>
+<tr>
+<td colspan="2"><img src="docs/images/ask-ai.png" alt="Ask AI panel answering a question about the selected passage"><br><sub><b>Ask AI</b> about the selected passage; the surrounding text is attached automatically.</sub></td>
+</tr>
+<tr>
+<td colspan="2"><img src="docs/images/matrix.png" alt="Reading matrix with five papers and columns for priority, role, keywords, tags, full-text status and research question"><br><sub><b>Reading matrix</b> for a literature review: your own columns, AI fills the empty cells, drag rows and columns to reorder.</sub></td>
+</tr>
+</table>
+
+<p align="center"><img src="docs/images/phone.png" alt="Phone version in focus mode" width="300"><br><sub><b>On your phone</b>: reflowed text, the same sentence focus, highlights that sync back to the computer.</sub></p>
+
+The paper in these images was written for the demonstration.
 
 ## Install
 

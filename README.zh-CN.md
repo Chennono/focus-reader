@@ -2,6 +2,24 @@
 
 [English](README.md) · 中文
 
+<p align="center"><img src="docs/images/focus.gif" alt="聚焦模式：线框一句一句往下走，其余内容变淡，中途切换到夜间模式" width="100%"></p>
+
+<table>
+<tr>
+<td colspan="2"><img src="docs/images/translate.png" alt="选中单词后的翻译卡片"><br><sub><b>翻译</b>：给出释义，并解释它在这篇论文里的意思。</sub></td>
+</tr>
+<tr>
+<td colspan="2"><img src="docs/images/ask-ai.png" alt="问 AI 面板回答选中段落的问题"><br><sub><b>问 AI</b>：自动带上选中的原文和上下文。</sub></td>
+</tr>
+<tr>
+<td colspan="2"><img src="docs/images/matrix.png" alt="文献矩阵"><br><sub><b>文献矩阵</b>：自定义列，AI 填空白格，行和列都可以拖动排序。</sub></td>
+</tr>
+</table>
+
+<p align="center"><img src="docs/images/phone.png" alt="手机版聚焦阅读" width="300"><br><sub><b>手机版</b>：文字重排、同样的逐句聚焦、标注同步回电脑。</sub></p>
+
+<sub>图中的论文是为演示而写的。</sub>
+
 
 一个仿 Apple Books 风格的本地 PDF 阅读器，专为精读英文论文设计。
 
