@@ -100,7 +100,19 @@ if ((values.settingsVersion ?? 1) < 2) {
   values.focusUnit = 'sentence';
   values.marker = 'outline';
 }
-values.settingsVersion = 2;
+if ((values.settingsVersion ?? 1) < 2) values.settingsVersion = 2;
+// 换了界面语言：跟语言走的几项设置如果还是旧语言的默认值（没改过），换成新语言的默认值；自己改过的保留
+// （所有设置是一起存的，没这一步的话，从英文换到中文后翻译、回答和快捷问题还是英文）
+const LANG_DEFAULTS = { targetLang: LANG_NAMES, replyLang: LANG_NAMES, quickPrompts: {"zh": "怎么理解？\n解释这里的专业术语\n用简单的话讲清楚\n这段和上下文有什么关系？\n举个例子", "en": "How should I understand this?\nExplain the technical terms here\nExplain it in simple words\nHow does this passage relate to its context?\nGive an example", "fr": "Comment comprendre ceci ?\nExplique les termes techniques ici\nExplique-le simplement\nQuel est le lien de ce passage avec son contexte ?\nDonne un exemple"} };
+const prevLang = values.uiLang;
+if (prevLang && prevLang !== lang) {
+  for (const [k, byLang] of Object.entries(LANG_DEFAULTS)) if (values[k] === byLang[prevLang]) values[k] = DEFAULTS[k];
+}
+// 一次性：这个修正之前已经换过语言的，快捷问题可能还停在别的语言的默认值（不会有人特意选别的语言的默认列表）
+if ((values.settingsVersion ?? 2) < 3) {
+  if (Object.values(LANG_DEFAULTS.quickPrompts).includes(values.quickPrompts)) values.quickPrompts = DEFAULTS.quickPrompts;
+  values.settingsVersion = 3;
+}
 values.uiLang = lang; // 界面语言以这台设备上选的为准（存在 i18n.js 里）
 
 function persist() {
