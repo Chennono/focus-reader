@@ -2072,5 +2072,8 @@
 "请输入题目、作者、DOI 或链接": "Saisissez un titre, un auteur, un DOI ou un lien",
 "链接要以 http:// 或 https:// 开头": "Le lien doit commencer par http:// ou https://",
 "缺少文献信息": "Données bibliographiques manquantes",
-"存到": "Enregistrer dans"
+"存到": "Enregistrer dans",
+"说明改好了。": "Instructions enregistrées. ",
+"“我的研究”改好了。": "« Ma recherche » enregistrée. ",
+"{0}要按新的要求重写{1}里 {2} 个 AI 写的格子吗？（你自己改过的格子不动）": "{0}Réécrire les {2} cases écrites par l’IA dans {1} selon les nouvelles consignes ? (Les cases que vous avez modifiées sont conservées.)"
 }

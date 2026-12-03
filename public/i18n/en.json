@@ -2072,5 +2072,8 @@
 "请输入题目、作者、DOI 或链接": "Enter a title, author, DOI or link",
 "链接要以 http:// 或 https:// 开头": "The link must start with http:// or https://",
 "缺少文献信息": "Missing bibliographic data",
-"存到": "Save to"
+"存到": "Save to",
+"说明改好了。": "Instructions saved. ",
+"“我的研究”改好了。": "“My research” saved. ",
+"{0}要按新的要求重写{1}里 {2} 个 AI 写的格子吗？（你自己改过的格子不动）": "{0}Rewrite the {2} AI-written cells in {1} to follow the new instructions? (Cells you edited yourself are kept.)"
 }

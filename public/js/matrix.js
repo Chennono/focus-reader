@@ -166,10 +166,14 @@ function render() {
     tbody.append(tr);
   });
   table.append(tbody);
+  // 重画整张表时记住滚到哪了（改一格、排序、拖列之后不跳回表头）
+  const old = page.querySelector('.mx-scroll'), keep = old ? [old.scrollTop, old.scrollLeft] : null;
   page.replaceChildren(head, m.rows.length ? h('div.mx-scroll', {}, table) : h('div.mx-empty', {},
     h('p', {}, __('这个矩阵还没有文献。')),
     h('button.btn.primary', { onclick: () => addDocsMenu(m) }, __('＋ 添加文献')),
     h('p.muted.small-text', {}, __('也可以在书库里 ⌘ 点选几篇，选“加入文献矩阵…”。'))));
+  const sc = page.querySelector('.mx-scroll');
+  if (sc && keep) { sc.scrollTop = keep[0]; sc.scrollLeft = keep[1]; }
   fillDocMeta(docCells);
 }
 
@@ -404,14 +408,28 @@ function editResearch(m) {
       h('label.cite-line', {}, also, h('span', {}, __('作为以后新建矩阵的默认值')))), [
       [__('取消'), () => resolve(false)],
       [__('保存'), () => {
+        const changed = ta.value.trim() !== (m.research || '');
         m.research = ta.value.trim();
         if (also.checked) { try { localStorage.setItem('fr.myResearch', m.research); } catch {} }
         saveAll(); render();
         resolve(true);
+        const cols = m.columns.filter((c) => isMine(c) && !skipAI(c) && m.rows.some((row) => m.cells?.[row.id]?.[c.id]?.ai));
+        if (changed && cols.length) setTimeout(() => rewriteColumns(m, cols, __('“我的研究”改好了。')), 50);
         return true;
       }, true],
     ]);
   });
+}
+
+// 按新的说明 / 新的“我的研究”重写：只清掉 AI 写的格子再填，你自己改过的不动
+async function rewriteColumns(m, cols, lead = '') {
+  const n = cols.reduce((k, c) => k + m.rows.filter((row) => m.cells?.[row.id]?.[c.id]?.ai).length, 0);
+  const names = cols.map((c) => `“${c.name}”`).join('、');
+  if (n && !confirm(__`${lead}要按新的要求重写${names}里 ${n} 个 AI 写的格子吗？（你自己改过的格子不动）`)) return;
+  for (const c of cols) for (const row of m.rows) if (m.cells?.[row.id]?.[c.id]?.ai) delete m.cells[row.id][c.id];
+  await saveAll();
+  render();
+  aiFill(m, m.rows, cols);
 }
 
 // ---------- 列 ----------
@@ -444,20 +462,18 @@ async function columnMenu(m, c, anchor) {
       dialog(__`“${c.name}”的选项`, h('div.cite-form', {}, h('div.muted.small-text', {}, __('一行一个，排在前面的排序时在前。已经选了的格子不受影响。')), ta), [[__('取消')], [__('保存'), () => { c.options = ta.value.split('\n').map((x) => x.trim()).filter(Boolean); saveAll(); render(); return true; }, true]]);
     }] : null,
     ai ? [__('✨ AI 填这一列（空着的格子）'), () => aiFill(m, m.rows, [c])] : null,
-    ai ? [__('✨ AI 重写这一列（AI 写的都重写，你改过的保留）'), async () => {
-      const n = m.rows.filter((row) => m.cells?.[row.id]?.[c.id]?.ai).length;
-      if (n && !confirm(__`重写“${c.name}”这一列里 ${n} 个 AI 写的格子？（你自己改过的格子不动）`)) return;
-      for (const row of m.rows) if (m.cells?.[row.id]?.[c.id]?.ai) delete m.cells[row.id][c.id];
-      await saveAll();
-      render();
-      aiFill(m, m.rows, [c]);
-    }] : null,
+    ai ? [__('✨ AI 重写这一列（AI 写的都重写，你改过的保留）'), () => rewriteColumns(m, [c])] : null,
     ai ? [__`${isMine(c) ? '✓ ' : ''}这一列对照“我的研究”来写`, () => { c.mine = !isMine(c); if (!c.mine && /我的(研究|论文|课题)/.test(c.name)) toast(__('列名里有“我的研究”，仍会对照；要取消请改个列名')); saveAll(); render(); }] : null,
     ai ? [__('编辑“我的研究”…'), () => editResearch(m)] : null,
     [__('改名 / 改说明…'), () => {
       const name = h('input.cite-input', { value: c.name });
       const hint = h('textarea.cite-input', { rows: 3 }, c.hint || '');
-      dialog(__('这一列'), h('div.cite-form', {}, name, h('div.muted.small-text', {}, __('给 AI 的说明（这一列要写什么）')), hint), [[__('取消')], [__('保存'), () => { c.name = name.value.trim() || c.name; c.hint = hint.value.trim(); saveAll(); render(); return true; }, true]]);
+      dialog(__('这一列'), h('div.cite-form', {}, name, h('div.muted.small-text', {}, __('给 AI 的说明（这一列要写什么）')), hint), [[__('取消')], [__('保存'), () => {
+        const changed = hint.value.trim() !== (c.hint || '');
+        c.name = name.value.trim() || c.name; c.hint = hint.value.trim(); saveAll(); render();
+        if (changed && !skipAI(c) && m.rows.some((row) => m.cells?.[row.id]?.[c.id]?.ai)) setTimeout(() => rewriteColumns(m, [c], __('说明改好了。')), 50);
+        return true;
+      }, true]]);
     }],
     i > 0 ? [__('左移'), () => { m.columns.splice(i, 1); m.columns.splice(i - 1, 0, c); saveAll(); render(); }] : null,
     i < m.columns.length - 1 ? [__('右移'), () => { m.columns.splice(i, 1); m.columns.splice(i + 1, 0, c); saveAll(); render(); }] : null,
@@ -539,14 +555,15 @@ async function aiFill(m, rows, cols, opts = {}) {
     try {
       const t = await docText(r, { limit: 70000 });
       const meta = metas[i] || {};
-      const spec = need.map((c, k) => `${k + 1}. "${c.id}"：${c.name}${c.hint ? `（${c.hint}）` : ''}${isMine(c) ? __('【对照下面“我的研究”来写】') : ''}`).join('\n');
+      const spec = need.map((c, k) => `${k + 1}. "${c.id}"：${c.name}${isMine(c) ? __('【对照下面“我的研究”来写】') : ''}${c.hint ? `\n   写法（必须照做）：${c.hint}` : ''}`).join('\n');
       const mine = need.some(isMine) && m.research ? __`\n我的研究（填【对照我的研究】的格子时用；要具体说这篇对我的研究问题、数据、方法或理论有什么用，哪里可以借鉴、对比或反驳，不要泛泛而谈）：\n${m.research}\n` : '';
       const prompt = `请读下面这篇文献，为文献矩阵填写这些格子：
 ${spec}
 ${mine}
 要求：
-- 用${S.replyLang || '简体中文'}写，每格 1～3 句，具体、可比较（写清楚变量、样本、方法名、效应方向和关键数字），不要空话。
-- 能找到依据的地方在句末注明页码，如（p. 12）。原文没有提到的写“未提及”。
+- 写了“写法”的格子，严格按写法来（内容、格式、长度、语言都以写法为准，和下面的通用要求冲突时听写法的）。
+- 其余格子：用${S.replyLang || '简体中文'}写，每格 1～3 句，具体、可比较（写清楚变量、样本、方法名、效应方向和关键数字），不要空话。
+- 能找到依据的地方在句末注明页码，如（p. 12）（写法里另有要求的除外）。原文没有提到的写“未提及”。
 - 只输出 JSON 对象，键用上面引号里的 id：{"${need[0].id}": "…"}${opts.instruction ? `\n\n这次的额外要求（优先遵守）：${opts.instruction}` : ''}${opts.previous ? `\n\n这一格原来写的是（在它的基础上按要求改写，保留对的内容和页码）：\n${opts.previous}` : ''}
 
 文献：《${r.title}》${[meta.creators, meta.year, stripTags(meta.journal || '')].filter(Boolean).join('，')}
