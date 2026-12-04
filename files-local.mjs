@@ -219,13 +219,38 @@ export function createFiles({ dataDir, stateDir, recentFile, notes, cite }) {
   }
 
   // 文献 id 变了：阅读进度、最近阅读、分类、笔记、引用信息、阅读状态都换成新的
+  // 两份阅读记录合在一起：标注、对话按 id 取并集（同一条取后改的），删过的都算删过；位置等其余字段用后存的那份
+  function mergeStates(a, b) {
+    if (!a || typeof a !== 'object') return b;
+    const [older, newer] = (a.savedAt || 0) > (b.savedAt || 0) ? [b, a] : [a, b];
+    const stamp = (x) => String(x?.modified || x?.updatedAt || x?.created || '');
+    const union = (key, pick) => {
+      const map = new Map();
+      for (const x of [...(older[key] || []), ...(newer[key] || [])]) {
+        if (!x?.id) continue;
+        const had = map.get(x.id);
+        map.set(x.id, had && pick(had) > pick(x) ? had : x);
+      }
+      return [...map.values()];
+    };
+    const removed = [...new Set([...(older.removedIds || []), ...(newer.removedIds || [])])];
+    const gone = new Set(removed);
+    const out = { ...older, ...newer, removedIds: removed, annotations: union('annotations', stamp).filter((x) => !gone.has(x.id)) };
+    if (older.chats || newer.chats) out.chats = union('chats', (c) => (c.messages?.length || 0) * 1e13 + (Number(c.updated) || Date.parse(c.updated) || 0));
+    if (older.deletedChats || newer.deletedChats) out.deletedChats = [...new Set([...(older.deletedChats || []), ...(newer.deletedChats || [])])];
+    out.colorLabels = { ...(older.colorLabels || {}), ...(newer.colorLabels || {}) };
+    if (!out.tocAI) out.tocAI = older.tocAI || null;
+    return out;
+  }
+
   async function migrateId(oldId, newId, { newPath, title, oldTitle, zoteroKey, zoteroLib } = {}) {
     const z = zoteroKey ? { zoteroKey, zoteroLib: zoteroLib || null } : {};
     const sOld = path.join(stateDir, `${sha1(oldId)}.json`);
     const sNew = path.join(stateDir, `${sha1(newId)}.json`);
     if (fss.existsSync(sOld)) {
-      const st = await readJSON(sOld, {});
-      const meta = { ...(st.meta || {}), ...(newPath ? { path: newPath } : {}), ...(zoteroKey ? { zoteroKey, zoteroLib: zoteroLib || null } : {}) };
+      // 新 id 已经有记录（比如同一个 PDF 又拖进来一次）：合并，不覆盖，不然那边的标注、对话会被清空
+      const st = mergeStates(await readJSON(sNew, null), await readJSON(sOld, {}));
+      const meta ={ ...(st.meta || {}), ...(newPath ? { path: newPath } : {}), ...(zoteroKey ? { zoteroKey, zoteroLib: zoteroLib || null } : {}) };
       await writeJSON(sNew, { ...st, id: newId, meta, title: title && (!st.title || st.title === oldTitle) ? title : st.title });
       await fs.rm(sOld, { force: true });
     }

@@ -26,6 +26,7 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
   <key>CFBundleVersion</key><string>1</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSAppleEventsUsageDescription</key><string>Focus Reader brings its already open window to the front instead of opening a new one. 打开阅读器时，把已经开着的窗口拿到最前面，而不是再开一个。</string>
 </dict>
 </plist>
 EOF
@@ -54,7 +55,7 @@ fi
 # 已经开着阅读器窗口：把那个窗口拿到最前面，不再新开一个
 # （第一次会弹出“Focus Reader 想要控制 Google Chrome”，点“好”；点了“不允许”就照旧新开窗口）
 focus_existing() {
-  osascript 2>/dev/null <<'AS'
+  osascript 2>>"$DIR/data/launcher.log" <<'AS'
 if application "Google Chrome" is not running then return "no"
 tell application "Google Chrome"
   repeat with w in windows
@@ -77,7 +78,8 @@ AS
 
 # 有 Chrome 就用应用窗口打开，否则用默认浏览器
 if [ -d "/Applications/Google Chrome.app" ]; then
-  [ "$(focus_existing)" = "yes" ] && exit 0
+  R="$(focus_existing)"; echo "$(date "+%F %T") focus_existing: ${R:-error}" >> "$DIR/data/launcher.log"
+  [ "$R" = "yes" ] && exit 0
   open -na "Google Chrome" --args --app="$URL"
 else
   open "$URL"

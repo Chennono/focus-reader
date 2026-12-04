@@ -358,6 +358,7 @@ export async function fileHead(file) {
 
 export async function linkDropped(doc, filePath, { quiet = false } = {}) {
   const info = droppedInfo(doc.id);
+  const oldId = doc.id;
   const current = app.doc && app.doc.id === doc.id;
   if (current) await app.docs.persistNow();
   const r = await api('/api/fs/link-dropped', { method: 'POST', json: { oldId: doc.id, path: filePath, size: info?.size, title: stripTags(doc.title || '') } });
@@ -367,6 +368,7 @@ export async function linkDropped(doc, filePath, { quiet = false } = {}) {
     app.doc.path = r.path;
     app.doc.fileModified = r.mtime;
     history.replaceState(null, '', `#path=${encodeURIComponent(r.path)}`);
+    app.tabs?.rekey?.(oldId, app.doc);
   }
   await library.load();
   if (!quiet) toast(__`已找到文件位置：${r.path}。现在可以改名、在文件夹中显示、把标注直接写进这个 PDF。`, { timeout: 6000 });

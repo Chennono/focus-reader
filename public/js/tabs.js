@@ -192,7 +192,16 @@ export function installTabs() {
     const t = tabs.find((x) => x.id === app.doc?.id);
     if (t) { t.title = stripTags(title); store.save(); render(); }
   };
-  app.tabs = { switchTo, closeTab, step, jump, get list() { return tabs.slice(); }, get active() { return active; } };
+  // 文献换了 id（拖进来的 PDF 找到了文件位置）：标签跟着换，下次切回来、重启后都按新位置打开
+  const rekey = (oldId, doc) => {
+    const t = tabs.find((x) => x.id === oldId);
+    if (!t) return;
+    Object.assign(t, entryFor(doc, t.source));
+    if (active === oldId) active = doc.id;
+    tabs = tabs.filter((x, i) => tabs.findIndex((y) => y.id === x.id) === i);
+    store.save(); render();
+  };
+  app.tabs = { switchTo, closeTab, step, jump, rekey, get list() { return tabs.slice(); }, get active() { return active; } };
   render();
 }
 

@@ -57,6 +57,17 @@ export class Documents {
     const loading = toast(__('正在打开…'), { timeout: 120000 });
     try {
       let bytes, meta;
+      // 拖进来的 PDF 以前已经找到过位置：直接按那个文件打开，标注和阅读进度接着用（不然会先按“拖进来”新开一份空的）
+      if (source.kind === 'file') {
+        const fid = `file:${source.file.name}:${source.file.size}`;
+        const known = await api('/api/fs/renames').then((l) => [...l].reverse().find((e) => e.oldId === fid && e.newId)).catch(() => null);
+        const zk = known && /^zotero:(?:(g\d+):)?([A-Z0-9]{8})$/.exec(known.newId);
+        if (zk) source = { kind: 'zotero', key: zk[2], lib: zk[1] || '' };
+        else if (known?.newPath) {
+          const b = await this.#readPath(known.newPath).catch(() => null);
+          if (b && b.length === source.file.size) source = { kind: 'path', path: known.newPath, bytes: b };
+        }
+      }
       if (source.kind === 'zotero') {
         const lib = source.lib && source.lib !== 'user' ? source.lib : '';
         const info = await api(`/api/zotero/open?key=${encodeURIComponent(source.key)}${lib ? `&lib=${encodeURIComponent(lib)}` : ''}`);
@@ -70,7 +81,7 @@ export class Documents {
           fileModified: this.lastMtime,
         };
       } else if (source.kind === 'path') {
-        bytes = await this.#readPath(source.path);
+        bytes = source.bytes || await this.#readPath(source.path);
         meta = { id: `path:${source.path}`, path: source.path, title: source.title || basename(source.path), fileModified: this.lastMtime };
       } else {
         bytes = new Uint8Array(await source.file.arrayBuffer());
