@@ -977,6 +977,31 @@ async function zoteroCsl(cfg, key, lib) {
   return { csl: cleanCsl(raw, 'item'), key, lib: lib || 'user' };
 }
 
+// 电脑上（不在 Zotero 里）的 PDF 简表：读过的（记得题目、认出过的 DOI）+ 常用文件夹里的（看文件名），用来标出参考文献里哪些本地就有
+let lindexCache = null;
+async function localIndex(fresh) {
+  if (!fresh && lindexCache && Date.now() - lindexCache.t < 300000) return lindexCache.items;
+  const byPath = new Map();
+  const add = (p, x) => { if (!p || /[\\/]Zotero[\\/]storage[\\/]/.test(p)) return; byPath.set(p, { path: p, ...(byPath.get(p) || {}), ...Object.fromEntries(Object.entries(x).filter(([, v]) => v)) }); };
+  const metas = await readJSON(path.join(DATA, 'cite', 'meta.json'), {});
+  for (const f of await fs.readdir(STATE_DIR).catch(() => [])) {
+    const st = await readJSON(path.join(STATE_DIR, f), null);
+    if (!st || !/^path:/.test(st.id || '')) continue;
+    const csl = metas[st.id]?.csl || {};
+    add(st.id.slice(5), { title: csl.title || st.title, doi: csl.DOI ? normDoi(csl.DOI) : '', year: String(csl.issued?.['date-parts']?.[0]?.[0] || st.meta?.year || ''), creator: csl.author?.[0]?.family || String(st.meta?.creators || '').split(/[,;&]| and /)[0].trim() });
+  }
+  for (const r of await readJSON(RECENT_FILE, [])) if (r.path && !r.zoteroKey) add(r.path, { title: r.title });
+  const { places, recent } = await files.places().catch(() => ({ places: [], recent: [] }));
+  const dirs = [...places.filter((x) => x.path !== os.homedir()), ...recent].map((x) => x.path);
+  for (const d of [...new Set(dirs)]) {
+    const l = await files.list(d, { deep: true }).catch(() => null);
+    for (const f of l?.pdfs || []) add(f.path, { file: f.name.replace(/\.pdf$/i, '') });
+  }
+  const items = [...byPath.values()].filter((x) => fss.existsSync(x.path));
+  lindexCache = { t: Date.now(), items };
+  return items;
+}
+
 // Zotero 里所有文献的简表（我的文库 + 群组），用来标出参考文献里哪些已经在 Zotero 里
 let zindexCache = null;
 async function zoteroIndex(cfg, fresh) {
@@ -1636,6 +1661,7 @@ async function handleApi(req, res, url) {
       if (sub === '/match' && m === 'POST') return send(res, 200, await cite.matchMany((await readJSONBody(req)).texts));
       if (sub === '/refs' && m === 'GET') return send(res, 200, await cite.references(q.get('doi')));
       if (sub === '/zotero' && m === 'GET') return send(res, 200, await zoteroCsl(await loadConfig(), q.get('key'), q.get('lib')));
+      if (sub === '/lindex' && m === 'GET') return send(res, 200, await localIndex(q.get('fresh') === '1'));
       if (sub === '/zindex' && m === 'GET') return send(res, 200, await zoteroIndex(await loadConfig(), q.get('fresh') === '1'));
       // 分类里多篇文献一起出参考文献列表：Zotero 的从 Zotero 取，其余用确认过的信息
       if (sub === '/docs' && m === 'POST') {

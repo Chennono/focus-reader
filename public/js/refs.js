@@ -6,6 +6,12 @@ const STOP = /^(appendix|appendices|annexes?|anhang|附录|附錄|endnotes|suppl
 const NUMBERED = /^\s*(\[(\d{1,3})\]|(\d{1,3})\.(?=\s+\D)|\((\d{1,3})\))\s*/;
 const AUTHOR_START = /^(?:(?:\p{Lu}[\p{Ll}'’-]+\s?\((?:\p{Lu}))|(?:\p{Lu}[\p{Ll}\p{Lu}'’-]*(?:\s(?:van|von|de|der|den|da|du|le|la|di|del)\s?)?\p{Lu}?[\p{Ll}'’-]*,)|(?:\p{Lu}{2,}[\p{Lu}'’ -]*[,\s])|(?:[—–_-]{2,})|(?:\p{Lu}\.\s?(?:\p{Lu}\.\s?)*\p{Lu}[\p{Ll}'’-]+)|[一-鿿]{2,4}[，,.\s])/u;
 const YEAR = /(?:\(|\b)((?:1[5-9]|20)\d{2})[a-z]?(?:\)|\b)|\b(n\.\s?d\.|s\.\s?d\.|forthcoming|in press)\b/i;
+// 一条参考文献的结尾：句号 / 括号 / 页码，或者期刊排版常见的“DOI”“Google Scholar”链接字样、网址
+const ENTRY_END = /[.)\]]\s*$|\d\s*$|\b(?:doi|url|link|google scholar|crossref|pubmed|web of science)\s*$|(?:https?:\/\/|www\.|10\.\d{4,9}\/)\S+$/i;
+// 一条的开头：常见作者写法；或复姓（Coda Moscarola, F.）；或机构 / 作者后面紧跟括号里的年份（France Travail (2025)）
+const MULTI_SURNAME = /^\p{Lu}[\p{L}'’-]+(?:[ -](?:van|von|de|der|den|da|du|le|la|di|del|\p{Lu}[\p{L}'’-]+)){1,3},\s(?:\p{Lu}\.|\p{Lu}\p{Ll}+)/u;
+const NAME_YEAR = /^\p{Lu}[^()\d]{1,80}?\(((?:1[5-9]|20)\d{2})[a-z]?(?:,[^)]{0,20})?\)/u;
+const startLike = (t) => AUTHOR_START.test(t) || MULTI_SURNAME.test(t) || NAME_YEAR.test(t);
 const DOI_RE = /\b10\.\d{4,9}\/[^\s"<>]+/i;
 
 const fold = (t) => t.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
@@ -27,13 +33,72 @@ const median = (a) => { const s = a.filter(Number.isFinite).sort((x, y) => x - y
 // 每页重复出现的行（页眉页脚），数字换成 # 再比较
 const shape = (t) => t.replace(/\d+/g, '#').replace(/\s+/g, ' ').trim().toLowerCase();
 
+// 双栏的页：文字行是按高度左右交错排的（左栏第 1 行、右栏第 1 行……），参考文献会被拼乱。
+// 认出双栏后改成先左栏从上到下、再右栏；横跨两栏的行（标题、页眉）在栏上方的放最前，下方的放最后。
+function byColumn(rows, W) {
+  const right = rows.filter(([l]) => l.x0 > W * 0.45);
+  const leftOnly = rows.filter(([l]) => l.x0 <= W * 0.45 && (l.x1 ?? W) < W * 0.55);
+  if (right.length < 5 || leftOnly.length < 5) return rows;
+  const cols = [...right, ...leftOnly];
+  const top = Math.min(...cols.map(([l]) => l.top)), bottom = Math.max(...cols.map(([l]) => l.top));
+  // 栏的高度范围里还有不少横跨整页的行：其实是单栏（右边那些只是表格、页码之类），不动
+  const spanning = rows.filter(([l]) => l.x0 <= W * 0.45 && (l.x1 ?? W) >= W * 0.55 && l.top >= top && l.top <= bottom).length;
+  if (spanning > Math.max(2, cols.length * 0.1)) return rows;
+  const group = ([l]) => {
+    if (l.x0 > W * 0.45) return /^\d{1,4}$/.test(l.text.trim()) && l.top > bottom ? 3 : 2;
+    if ((l.x1 ?? W) < W * 0.55) return 1;
+    return l.top < top ? 0 : l.top > bottom ? 3 : 1;
+  };
+  return rows.map((r, n) => [r, group(r), n]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(([r]) => r);
+}
+
+// 脚注里的出处：页面下半部分、字比正文小、以编号开头（6. / 6 ）的注释；
+// 只留像文献的（开头是作者名、后面有年份），“En 2021, les femmes…”这种说明性的注释不要
+const NOTE_START = /^(\d{1,3})[.)]?\s+(?=\p{L}|[«“"])/u;
+const NOTE_AUTHOR = /^(?:\p{Lu}[\p{L}'’.-]*\s+){0,3}\p{L}[\p{L}'’-]+(?:\s+(?:et|and|&|und|y|e)\s+[^,\d]{2,60})?(?:\s*\((?:dir|éd|eds?|coord|Hrsg)\.?\))?(?:\s+et al\.?)?,\s/u;
+function footnoteRefs(all, pages) {
+  const hBody = median(all.map((x) => x.l.h));
+  const notes = [];
+  let cur = null;
+  for (const x of all) {
+    const H = pages[x.page].vp1.height;
+    if (!(x.l.h < hBody * 0.93) || x.l.top < H * 0.35) { cur = null; continue; }
+    const m = NOTE_START.exec(x.text);
+    if (m) { cur = { page: x.page, idx: x.idx, text: x.text.slice(m[0].length) }; notes.push(cur); }
+    else if (cur && cur.page === x.page && !/^\d{1,4}$/.test(x.text)) cur.text = joinText(cur.text, x.text);
+  }
+  const out = [];
+  const seen = new Set();
+  for (const nt of notes) {
+    const text = nt.text.replace(/^(?:voir(?: aussi| notamment)?|see(?: also)?|cf\.?|vgl\.?)\s+/i, '');
+    if (text.length < 25 || !YEAR.test(text) || !NOTE_AUTHOR.test(text) || /^(?:ibid|op\. cit|id\.)/i.test(text)) continue;
+    const key = text.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const f = parseEntry(text);
+    // 丛书名（coll. « Culture chiffres »）不是题目；法文书名号里可以再套引号（« Des “employeurs multiples” au… »）
+    const bare = text.replace(/\b(?:coll\.|collection|série|series)\s*[«“"][^»”"]*[»”"]/gi, '');
+    const guil = /«\s*([^»]{6,}?)\s*»/.exec(bare);
+    const quoted = guil || /[“"]\s*([^”"]{6,}?)\s*[”"]/.exec(bare);
+    const parts = bare.split(/,\s+/);
+    f.authors = quoted ? bare.slice(0, quoted.index).replace(/[\s,.]+$/, '') : parts[0];
+    // “作者, 题目, 出版地, 出版方, 年份.”：没有引号时逗号后一段是题目
+    f.title = (quoted ? quoted[1] : parts[1] || '').replace(/[,.]$/, '');
+    // 脚注里多是“名 姓”：取第一位作者的最后一个词
+    const first = f.authors.split(/\s+(?:et|and|&|und|y|e)\s+|,\s*/)[0].replace(/\s*\(.*$/, '').trim();
+    f.firstAuthor = first.split(/\s+/).pop() || f.firstAuthor;
+    out.push({ n: out.length + 1, page: nt.page, idx: nt.idx, text, ...f });
+  }
+  return out;
+}
+
 export async function findReferences(viewer, { isCancelled = () => false } = {}) {
   const pages = viewer.pages;
   const all = [];
   for (let i = 0; i < pages.length; i++) {
     if (isCancelled()) return null;
     const lines = await viewer.getLines(i);
-    const real = lines.map((l, k) => [l, k]).filter(([l]) => !l.pseudo && l.text?.trim());
+    const real = byColumn(lines.map((l, k) => [l, k]).filter(([l]) => !l.pseudo && l.text?.trim()), pages[i].vp1.width);
     real.forEach(([l, k], r) => all.push({ page: i, idx: k, l, text: l.text.trim(), edgeRank: r < 2 || r >= real.length - 2 }));
     if (i % 8 === 7) await new Promise((r) => setTimeout(r, 0));
   }
@@ -66,7 +131,11 @@ export async function findReferences(viewer, { isCancelled = () => false } = {})
     const refLike = next.filter((x) => YEAR.test(x.text) || NUMBERED.test(x.text) || AUTHOR_START.test(x.text)).length;
     if (next.length && refLike >= Math.min(2, next.length)) { start = i; break; }
   }
-  if (start < 0) return { entries: [], reason: 'nohead' };
+  if (start < 0) {
+    // 没有参考文献列表：很多报告、法文 / 人文类文章把出处写在脚注里，从脚注里找
+    const notes = footnoteRefs(all, pages);
+    return notes.length ? { entries: notes, heading: null, numbered: false, footnotes: true } : { entries: [], reason: 'nohead' };
+  }
   const heading = all[start];
 
   // 收集参考文献的行：跳过页眉页脚，遇到下一节标题就停
@@ -111,12 +180,13 @@ export async function findReferences(viewer, { isCancelled = () => false } = {})
       return false;
     });
   } else if (indentedShare > 0.12 && indentedShare < 0.9) {
-    const flushAuthor = body.filter((x) => !x.indented && AUTHOR_START.test(x.text)).length / Math.max(1, body.filter((x) => !x.indented).length);
-    const indentAuthor = body.filter((x) => x.indented && AUTHOR_START.test(x.text)).length / Math.max(1, body.filter((x) => x.indented).length);
+    const flushAuthor = body.filter((x) => !x.indented && startLike(x.text)).length / Math.max(1, body.filter((x) => !x.indented).length);
+    const indentAuthor = body.filter((x) => x.indented && startLike(x.text)).length / Math.max(1, body.filter((x) => x.indented).length);
     const hanging = flushAuthor >= indentAuthor;
     starts = body.map((x) => (hanging ? !x.indented : x.indented));
   } else {
-    starts = body.map((x, i) => i === 0 || (AUTHOR_START.test(x.text) && /[.)\]]\s*$|\d\s*$/.test(body[i - 1].text)));
+    // 没有缩进、没有编号：上一行像一条的结尾（句号、页码、末尾的 DOI / 链接字样），这一行像一条的开头（作者、机构 + 年份）
+    starts = body.map((x, i) => i === 0 || (startLike(x.text) && ENTRY_END.test(body[i - 1].text)));
   }
   starts[0] = true;
 

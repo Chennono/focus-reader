@@ -590,7 +590,7 @@ async function readRefs(doc, { online = S.citeOnline, onStatus } = {}) {
   onStatus?.(__('正在读取 PDF 末尾的参考文献…'));
   const pdf = await findReferences(v);
   let entries = pdf?.entries || [];
-  const st = { entries, source: entries.length ? 'pdf' : null, heading: pdf?.heading || null, reason: pdf?.reason, online: null };
+  const st = { entries, source: entries.length ? 'pdf' : null, heading: pdf?.heading || null, footnotes: Boolean(pdf?.footnotes), reason: pdf?.reason, online: null };
   if (entries.length) {
     const mentions = await findMentions(v, entries, pdf.heading);
     entries.forEach((e, i) => { e.mentions = mentions[i]; });
@@ -615,6 +615,7 @@ async function readRefs(doc, { online = S.citeOnline, onStatus } = {}) {
     }
   }
   await matchZotero(entries).catch(() => {});
+  await matchLocal(entries).catch(() => {});
   return st;
 }
 
@@ -674,6 +675,28 @@ async function matchZotero(entries) {
   }
 }
 
+// 电脑上的 PDF（不在 Zotero 里，或 Zotero 里那条没有 PDF）：按 DOI、题目、文件名对上，就能直接在阅读器里打开
+let lindex = null;
+async function matchLocal(entries) {
+  const todo = entries.filter((e) => !e.zotero?.hasPdf);
+  if (!todo.length) return;
+  if (!lindex || Date.now() - lindex.t > 120000) lindex = { t: Date.now(), items: await api('/api/cite/lindex') };
+  const items = lindex.items.map((it) => ({ it, doi: (it.doi || '').toLowerCase(), t: titleKey(it.title), f: titleKey(it.file) }));
+  const here = app.doc?.path;
+  for (const e of todo) {
+    const doi = (e.doi || '').toLowerCase();
+    const k = titleKey(e.csl?.title || e.title);
+    const year = String(e.year || '');
+    const yearOk = (x) => !year || !x.it.year || x.it.year === year;
+    const hit = items.find((x) => x.it.path !== here && (
+      (doi && x.doi === doi)
+      || (k.length >= 12 && x.t && (x.t === k || ((x.t.startsWith(k) || k.startsWith(x.t)) && Math.min(x.t.length, k.length) >= 20)) && yearOk(x))
+      || (k.length >= 20 && x.f && x.f.includes(k.slice(0, 40)) && (!year || !/\b(1[5-9]|20)\d{2}\b/.test(x.f) || x.f.includes(year)))
+    ));
+    e.local = hit ? hit.it : null;
+  }
+}
+
 async function jumpToLine(page, idx) {
   const v = app.viewer;
   const lines = await v.getLines(page).catch(() => []);
@@ -719,6 +742,7 @@ async function identifyAll(st, onProgress) {
   }
   zindex = null;
   await matchZotero(st.entries).catch(() => {});
+  await matchLocal(st.entries).catch(() => {});
 }
 
 async function renderRefs(box) {
@@ -741,10 +765,11 @@ async function renderRefs(box) {
   const style = currentStyle();
   const identified = entries.filter((e) => e.csl).length;
   const inZotero = entries.filter((e) => e.zotero).length;
-  const srcText = st.source === 'pdf' ? __('来自 PDF 末尾的参考文献列表') : st.source === 'crossref' ? __('来自 Crossref（出版社登记）') : __('来自 OpenAlex');
+  const inLocal = entries.filter((e) => e.local && !e.zotero?.hasPdf).length;
+  const srcText = st.source === 'pdf' ? (st.footnotes ? __('来自 PDF 脚注里的出处（这篇没有参考文献列表）') : __('来自 PDF 末尾的参考文献列表')) : st.source === 'crossref' ? __('来自 Crossref（出版社登记）') : __('来自 OpenAlex');
   box.append(h('div.refs-head', {},
     h('div', {}, h('b', {}, __`引用了 ${entries.length} 篇文献`)),
-    h('div.muted.small-text', {}, [srcText, st.online && st.source === 'pdf' ? __`已和 ${st.online === 'crossref' ? 'Crossref' : 'OpenAlex'} 对上 ${entries.filter((e) => e.doi).length} 篇` : '', inZotero ? __`${inZotero} 篇在你的 Zotero 里` : ''].filter(Boolean).join(' · '))));
+    h('div.muted.small-text', {}, [srcText, st.online && st.source === 'pdf' ? __`已和 ${st.online === 'crossref' ? 'Crossref' : 'OpenAlex'} 对上 ${entries.filter((e) => e.doi).length} 篇` : '', inZotero ? __`${inZotero} 篇在你的 Zotero 里` : '', inLocal ? __`${inLocal} 篇在电脑上` : ''].filter(Boolean).join(' · '))));
 
   const listBox = h('div.refs-list');
   const search = h('input.cite-input.refs-search', { placeholder: __('筛选：作者、年份、题目'), value: refFilter, oninput: debounce(() => { refFilter = search.value; drawList(); }, 150) });
@@ -809,6 +834,12 @@ function refItem(e, styledHtml) {
         else window.open(`zotero://select/${e.zotero.lib === 'user' ? 'library' : `groups/${e.zotero.lib.slice(1)}`}/items/${e.zotero.key}`);
       }),
     }, e.zotero.hasPdf ? __('在 Zotero ↗ 打开') : __('在 Zotero')));
+  }
+  if (e.local && !e.zotero?.hasPdf) {
+    tags.push(h('button.ref-tag.zot', {
+      title: __`在阅读器里打开电脑上的这个文件：${e.local.path}`,
+      onclick: stop(() => app.docs.open({ kind: 'path', path: e.local.path })),
+    }, __('本地 ↗ 打开')));
   }
   if (e.mentions?.length) {
     let k = 0;

@@ -2075,5 +2075,9 @@
 "存到": "Save to",
 "说明改好了。": "Instructions saved. ",
 "“我的研究”改好了。": "“My research” saved. ",
-"{0}要按新的要求重写{1}里 {2} 个 AI 写的格子吗？（你自己改过的格子不动）": "{0}Rewrite the {2} AI-written cells in {1} to follow the new instructions? (Cells you edited yourself are kept.)"
+"{0}要按新的要求重写{1}里 {2} 个 AI 写的格子吗？（你自己改过的格子不动）": "{0}Rewrite the {2} AI-written cells in {1} to follow the new instructions? (Cells you edited yourself are kept.)",
+"本地 ↗ 打开": "Open local file ↗",
+"在阅读器里打开电脑上的这个文件：{0}": "Open this file from your computer in the reader: {0}",
+"{0} 篇在电脑上": "{0} on this computer",
+"来自 PDF 脚注里的出处（这篇没有参考文献列表）": "From the sources cited in the PDF’s footnotes (this paper has no reference list)"
 }

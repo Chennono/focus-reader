@@ -2075,5 +2075,9 @@
 "存到": "Enregistrer dans",
 "说明改好了。": "Instructions enregistrées. ",
 "“我的研究”改好了。": "« Ma recherche » enregistrée. ",
-"{0}要按新的要求重写{1}里 {2} 个 AI 写的格子吗？（你自己改过的格子不动）": "{0}Réécrire les {2} cases écrites par l’IA dans {1} selon les nouvelles consignes ? (Les cases que vous avez modifiées sont conservées.)"
+"{0}要按新的要求重写{1}里 {2} 个 AI 写的格子吗？（你自己改过的格子不动）": "{0}Réécrire les {2} cases écrites par l’IA dans {1} selon les nouvelles consignes ? (Les cases que vous avez modifiées sont conservées.)",
+"本地 ↗ 打开": "Ouvrir le fichier local ↗",
+"在阅读器里打开电脑上的这个文件：{0}": "Ouvrir ce fichier de votre ordinateur dans le lecteur : {0}",
+"{0} 篇在电脑上": "{0} sur cet ordinateur",
+"来自 PDF 脚注里的出处（这篇没有参考文献列表）": "D’après les sources citées dans les notes de bas de page (ce document n’a pas de bibliographie)"
 }
