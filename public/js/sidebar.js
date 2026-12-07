@@ -7,6 +7,7 @@ import { app } from './app.js';
 import { renderAllAnnotations, renderCategories } from './collections.js';
 import { renderCite } from './cite.js';
 import { STATUS, statusOf, statusBadge, statusReady } from './status.js';
+import { starMark, starMenuItem } from './stars.js';
 import { renderLocal, localDocMenu, exportToFolder, zoteroDocId, dialog, pickFolder } from './localfiles.js';
 import { library, openDocById } from './library.js';
 import { lookupJournals, journalBadges, journalScore, compareScore, journalPopover, manageLists } from './journals.js';
@@ -60,6 +61,16 @@ export class Sidebar {
         const b = statusBadge(el.dataset.docId, { text: false });
         if (old) old.replaceWith(...(b ? [b] : []));
         else if (b) el.querySelector('.title')?.append(b);
+      }
+    });
+    // 加 / 取消星标：列表里的小星就地换掉
+    bus.on('stars', () => {
+      if (!this.isOpen || this.current !== 'library') return;
+      for (const el of this.body.querySelectorAll('[data-doc-id]')) {
+        const old = el.querySelector('.title .star-mark');
+        const b = starMark(el.dataset.docId);
+        if (old) old.replaceWith(...(b ? [b] : []));
+        else if (b) { const badge = el.querySelector('.title .rs-badge'); if (badge) badge.before(b); else el.querySelector('.title')?.append(b); }
       }
     });
     this.#renderTabs();
@@ -568,7 +579,7 @@ function recentItem(r) {
         }],
       ]);
     },
-  }, h('div.title', {}, r.zoteroKey ? h('span', { html: icon('zotero'), style: { display: 'inline-block', width: '12px', height: '12px', marginRight: '4px', verticalAlign: '-1px', color: 'var(--danger)' } }) : null, stripTags(r.title), statusBadge(r.id, { text: false })),
+  }, h('div.title', {}, r.zoteroKey ? h('span', { html: icon('zotero'), style: { display: 'inline-block', width: '12px', height: '12px', marginRight: '4px', verticalAlign: '-1px', color: 'var(--danger)' } }) : null, stripTags(r.title), starMark(r.id), statusBadge(r.id, { text: false })),
     h('div.meta.rs-bib', {}, bib),
     h('div.meta.recent-when', {}, r.openedAt ? __`上次阅读 ${fmtTime(r.openedAt)}` : ''));
   el._doc = { id: r.id, title: r.title, path: r.path, zoteroKey: r.zoteroKey, zoteroLib: r.zoteroLib, creators: r.creators, year: r.year };
@@ -610,6 +621,7 @@ function zoteroItem(it, lib = 'user', coll = '', getColls = () => [], reload = (
     if (it.attachmentKey) {
       extra.push([__('改名（PDF 和 Zotero 标题）…'), () => import('./localfiles.js').then((m) => m.renameDoc({ id: docId, title: it.title, path: '', zoteroKey: it.attachmentKey, zoteroLib: lib === 'user' ? '' : lib }))]);
       extra.push([__('复制 PDF 到文件夹…'), () => exportToFolder([{ zoteroKey: it.attachmentKey, zoteroLib: lib, title: it.title }])]);
+      extra.push(starMenuItem(docId));
       extra.push(...Object.entries(STATUS).map(([k, label]) => [__`${statusOf(docId) === k ? '✓ ' : ''}标为${label}`, () => import('./status.js').then((m) => m.setStatus(docId, k).then(reload))]));
     } else extra.push([__('联网找 PDF…'), () => findPdf(it, lib)]);
     import('./cite.js').then((m) => m.zoteroItemMenu(e, it.key, lib, extra));
@@ -625,7 +637,7 @@ function zoteroItem(it, lib = 'user', coll = '', getColls = () => [], reload = (
       title: __`${stripTags(it.title)}\n拖到上面的分类里 = 移动（按住 ⌥ 复制）\n右键：引用、移动、改名、阅读状态…`,
       onclick: () => app.docs.open({ kind: 'zotero', key: it.attachmentKey, lib }),
       oncontextmenu: menu,
-    }, h('div.title', {}, stripTags(it.title), statusBadge(docId, { text: false })), h('div.meta', {}, meta, when ? ' · ' : '', when)));
+    }, h('div.title', {}, stripTags(it.title), starMark(docId), statusBadge(docId, { text: false })), h('div.meta', {}, meta, when ? ' · ' : '', when)));
     zr._doc = { id: docId, title: stripTags(it.title), zoteroKey: it.attachmentKey, zoteroLib: lib === 'user' ? '' : lib, creators: it.creators, year: it.year };
     return rowActions(zr);
   }

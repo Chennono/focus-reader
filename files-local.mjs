@@ -34,6 +34,7 @@ export function createFiles({ dataDir, stateDir, recentFile, notes, cite }) {
   }
   const renames = () => readJSON(renamesFile, []);
   const statusFile = path.join(dataDir, 'readstatus.json');
+  const starFile = path.join(dataDir, 'stars.json'); // 星标：{ 文献 id: 加星的时间 }
 
   // ---------- 文件夹 ----------
 
@@ -190,6 +191,18 @@ export function createFiles({ dataDir, stateDir, recentFile, notes, cite }) {
     return all[id] || null;
   }
 
+  // ---------- 星标 ----------
+  async function stars() { return readJSON(starFile, {}); }
+  function setStar(id, on) {
+    if (!id || String(id).length > 2000) throw bad(__('文献 id 不对'));
+    return serial(starFile, async () => {
+      const all = await stars();
+      if (on) all[id] ||= new Date().toISOString(); else delete all[id];
+      await writeJSON(starFile, all);
+      return { id, star: !!all[id] };
+    });
+  }
+
   // 批量设置（导入文件夹时全部标为未读；已经有状态的不动）
   function setMany(ids, status, opts = {}) { return serial(statusFile, () => setMany0(ids, status, opts)); }
   async function setMany0(ids, status, { onlyIfNone = true } = {}) {
@@ -270,6 +283,7 @@ export function createFiles({ dataDir, stateDir, recentFile, notes, cite }) {
     await notes.renameDocRef?.(oldId, newId, title || oldTitle, oldTitle);
     await cite.renameMeta?.(oldId, newId);
     await serial(statusFile, async () => { const all = await statuses(); if (all[oldId]) { all[newId] = all[oldId]; delete all[oldId]; await writeJSON(statusFile, all); } });
+    await serial(starFile, async () => { const all = await stars(); if (all[oldId]) { all[newId] = all[oldId]; delete all[oldId]; await writeJSON(starFile, all); } });
     await logRename({ oldId, newId, oldTitle: oldTitle || null, title: title || null, newPath: newPath || null, zoteroKey: zoteroKey || null, zoteroLib: zoteroLib || null });
   }
 
@@ -286,5 +300,5 @@ export function createFiles({ dataDir, stateDir, recentFile, notes, cite }) {
     return { ok: true };
   }
 
-  return { places, list, rememberDir, lastDir, exportTo, statuses, setStatus, setMany, renameLocal, migrateId, retitle, renames, logRename, locate };
+  return { places, list, rememberDir, lastDir, exportTo, statuses, setStatus, setMany, stars, setStar, renameLocal, migrateId, retitle, renames, logRename, locate };
 }

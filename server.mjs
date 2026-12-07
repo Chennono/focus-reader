@@ -1269,6 +1269,20 @@ async function handleApi(req, res, url) {
   }
 
   // 只更新阅读位置（手机用；不动标注、对话等其他内容）
+  // 问 AI 换到别的文献后才答完：只把这一段对话合进那篇的状态，别的不动
+  if (p === '/api/state/chat' && m === 'PATCH') {
+    const id = q.get('id');
+    if (!id) return fail(res, 400, 'missing id');
+    const { chat } = await readJSONBody(req);
+    if (!chat?.id || !Array.isArray(chat.messages)) return fail(res, 400, 'missing chat');
+    const file = path.join(STATE_DIR, `${sha1(id)}.json`);
+    await serial(file, async () => {
+      const st = await readJSON(file, {});
+      await writeJSON(file, { ...st, id, chats: mergeChats(st.chats || [], [chat], st.deletedChats || []) });
+    });
+    return send(res, 200, { ok: true });
+  }
+
   if (p === '/api/state/position' && m === 'PATCH') {
     const b = await readJSONBody(req);
     const id = String(b.id || '');
@@ -1494,7 +1508,7 @@ async function handleApi(req, res, url) {
   }
 
   // ---------- 本地文件夹、改名、阅读状态 ----------
-  if (p.startsWith('/api/fs/') || p === '/api/rename' || p === '/api/readstatus') {
+  if (p.startsWith('/api/fs/') || p === '/api/rename' || p === '/api/readstatus' || p === '/api/stars') {
     try {
       if (p === '/api/fs/places' && m === 'GET') return send(res, 200, await files.places());
       if (p === '/api/fs/renames' && m === 'GET') return send(res, 200, await files.renames());
@@ -1522,6 +1536,10 @@ async function handleApi(req, res, url) {
         return send(res, 200, r);
       }
       if (p === '/api/fs/retitle' && m === 'POST') { const b = await readJSONBody(req); allAnnotsCache = null; return send(res, 200, await files.retitle(String(b.id || ''), String(b.title || '').slice(0, 300), b.oldTitle)); }
+      if (p === '/api/stars') {
+        if (m === 'GET') return send(res, 200, await files.stars());
+        if (m === 'PUT') { const b = await readJSONBody(req); return send(res, 200, await files.setStar(String(b.id || ''), !!b.on)); }
+      }
       if (p === '/api/readstatus') {
         if (m === 'GET') return send(res, 200, await files.statuses());
         if (m === 'PUT') {

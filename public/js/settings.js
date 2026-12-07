@@ -12,7 +12,7 @@ export const SCHEMA = [
     { key: 'fitMode', label: __('页面适配'), type: 'select', default: 'width', options: [['width', __('适合宽度')], ['page', __('适合整页')]] },
     { key: 'maxPageWidth', label: __('最大页宽'), help: __('适合宽度时页面最多这么宽（像素）'), type: 'range', min: 500, max: 1800, step: 20, default: 980, fmt: (v) => `${v}px` },
     { key: 'pageGap', label: __('页间距'), type: 'range', min: 0, max: 60, step: 2, default: 18, fmt: (v) => `${v}px` },
-    { key: 'immersive', label: __('聚焦时隐藏工具栏'), help: __('鼠标移到窗口顶部即可唤出'), type: 'toggle', default: true },
+    { key: 'immersive', label: __('聚焦时隐藏工具栏'), help: __('鼠标移到窗口顶部即可唤出'), type: 'toggle', default: false },
     { key: 'restorePosition', label: __('记住阅读位置'), type: 'toggle', default: true },
   ] },
   { section: 'focus', title: __('聚焦'), desc: __('高亮正在读的句子或行，其余部分淡出'), fields: [
@@ -67,7 +67,7 @@ export const SCHEMA = [
     { key: 'aiModel', label: __('问 AI 默认模型'), type: 'model', default: 'anthropic::claude-opus-5-5' },
     { key: 'aiEffort', label: __('默认思考强度'), type: 'select', default: 'auto', options: [['auto', __('自动')], ['off', __('关闭')], ['low', __('低')], ['medium', __('中')], ['high', __('高')], ['xhigh', __('很高')], ['max', __('最高')]] },
     { key: 'aiContext', label: __('默认附带的上下文'), type: 'select', default: 'selection', options: [['selection', __('选区附近')], ['page', __('当前页')], ['full', __('全文')]] },
-    { key: 'fullTextLimit', label: __('全文上下文字数上限'), type: 'range', min: 20000, max: 400000, step: 10000, default: 160000, fmt: (v) => `${Math.round(v / 1000)}k` },
+    { key: 'fullTextLimit', label: __('全文上下文字数上限'), type: 'range', min: 20000, max: 1000000, step: 10000, default: 400000, fmt: (v) => `${Math.round(v / 1000)}k` },
     { key: 'replyLang', label: __('回答语言'), type: 'text', default: LANG_NAMES[lang] },
     { key: 'quickPrompts', label: __('快捷问题（每行一个）'), type: 'textarea', default: __('怎么理解？\n解释这里的专业术语\n用简单的话讲清楚\n这段和上下文有什么关系？\n举个例子') },
     { key: 'aiSystem', label: __('额外的系统提示'), help: __('会附加在默认提示之后'), type: 'textarea', default: '' },
@@ -112,6 +112,16 @@ if (prevLang && prevLang !== lang) {
 if ((values.settingsVersion ?? 2) < 3) {
   if (Object.values(LANG_DEFAULTS.quickPrompts).includes(values.quickPrompts)) values.quickPrompts = DEFAULTS.quickPrompts;
   values.settingsVersion = 3;
+}
+// 一次性：聚焦时隐藏工具栏改为默认关闭（顶部唤出区域和 Mac 菜单栏、窗口标题栏挤在一起，工具栏和标签栏常被挡住）
+if ((values.settingsVersion ?? 3) < 4) {
+  values.immersive = false;
+  values.settingsVersion = 4;
+}
+// 一次性：全文上下文默认上限 16 万字 → 40 万字（长报告常被截在中间）；自己改过的不动
+if ((values.settingsVersion ?? 4) < 5) {
+  if (values.fullTextLimit === 160000) values.fullTextLimit = 400000;
+  values.settingsVersion = 5;
 }
 values.uiLang = lang; // 界面语言以这台设备上选的为准（存在 i18n.js 里）
 

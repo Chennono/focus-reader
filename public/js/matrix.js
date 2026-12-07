@@ -1,6 +1,8 @@
 // 文献矩阵：每篇文献一行，列是研究问题、理论、方法、数据、发现、局限……写文献综述用。
 // AI 可以读全文先填一版（浅色底的格子是 AI 写的），你改过就算你的。可以导出 Word 表格、CSV、Markdown，或插进笔记。
 import { h, api, toast, stripTags, downloadBlob, dragGrip } from './util.js';
+import { starButton, isStarred, starsReady } from './stars.js';
+import { statusOf, statusReady, STATUS } from './status.js';
 import { icon } from './icons.js';
 import { S } from './settings.js';
 import { app } from './app.js';
@@ -310,6 +312,85 @@ function draftsBanner(m) {
 
 let fillCtrl = null; // 正在 AI 填写：{ stop, done, total }
 
+// ---------- 筛选：只显示符合条件的文献（每个矩阵各记各的） ----------
+// { open, q（关键词，查标题和所有格子）, star（只看星标）, status（阅读状态）, cols: { 列 id: 选的值，'__empty' = 空着的 } }
+const filters = {};
+function filterOf(m) {
+  if (!filters[m.id]) { let f = null; try { f = JSON.parse(localStorage.getItem(`fr.matrixFilter.${m.id}`) || 'null'); } catch {} filters[m.id] = { open: false, q: '', star: false, status: '', cols: {}, ...(f || {}) }; }
+  return filters[m.id];
+}
+const saveFilter = (m) => setPref(`fr.matrixFilter.${m.id}`, JSON.stringify(filterOf(m)));
+const filterActive = (f) => Boolean(f.q.trim() || f.star || f.status || Object.values(f.cols).some(Boolean));
+function rowMatches(m, r, f = filterOf(m)) {
+  if (f.star && !isStarred(r.id)) return false;
+  if (f.status && (statusOf(r.id) || 'unread') !== f.status) return false;
+  for (const [cid, want] of Object.entries(f.cols)) {
+    if (!want) continue;
+    const c = m.columns.find((x) => x.id === cid);
+    if (!c) continue;
+    const v = m.cells?.[r.id]?.[cid]?.text || '';
+    if (want === '__empty') { if (v.trim()) return false; continue; }
+    if (want === '__filled') { if (!v.trim()) return false; continue; }
+    if (c.kind === 'tags' ? !tagsOf(v).includes(want) : v !== want) return false;
+  }
+  const q = f.q.trim().toLowerCase();
+  if (q) {
+    const hay = [r.title, ...Object.values(m.cells?.[r.id] || {}).map((x) => x?.text || '')].join('\n').toLowerCase();
+    if (!q.split(/\s+/).every((w) => hay.includes(w))) return false;
+  }
+  return true;
+}
+// 只把不符合的行藏起来，不重画整张表（打字搜索时输入框不丢焦点）
+function applyFilter(m) {
+  if (!page) return;
+  const f = filterOf(m);
+  let n = 0;
+  for (const tr of page.querySelectorAll('.mx-table tbody tr[data-row]')) {
+    const r = m.rows.find((x) => x.id === tr.dataset.row);
+    const ok = !r || rowMatches(m, r, f);
+    tr.hidden = !ok;
+    if (ok) n++;
+  }
+  const cnt = page.querySelector('.mx-fcount');
+  if (cnt) cnt.textContent = filterActive(f) ? __`显示 ${n} / ${m.rows.length} 篇` : '';
+  page.querySelector('.mx-filterbtn')?.classList.toggle('on', filterActive(f));
+  const th = page.querySelector('.mx-docth');
+  if (th) th.textContent = filterActive(f) ? __`文献（${n}/${m.rows.length}）` : __`文献（${m.rows.length}）`;
+  page.querySelector('.mx-fnone')?.toggleAttribute('hidden', n > 0 || !m.rows.length);
+}
+// 筛选栏：星标、阅读状态、关键词，每个选项列 / 标签列一个下拉
+function filterBar(m) {
+  const f = filterOf(m);
+  if (!f.open) return null;
+  const change = () => { saveFilter(m); applyFilter(m); clear.hidden = !filterActive(f); };
+  const star = h('button.btn.small.mx-fstar' + (f.star ? '.on' : ''), { title: __('只显示加了星标的文献'), onclick: () => { f.star = !f.star; star.classList.toggle('on', f.star); star.textContent = f.star ? __('★ 只看星标') : __('☆ 只看星标'); change(); } }, f.star ? __('★ 只看星标') : __('☆ 只看星标'));
+  const q = h('input.mx-fq', { type: 'search', placeholder: __('关键词（查标题和所有格子）'), value: f.q, oninput: () => { f.q = q.value; change(); } });
+  q.addEventListener('keydown', (e) => e.stopPropagation());
+  const st = h('select.mx-fsel', { title: __('阅读状态'), onchange: () => { f.status = st.value; st.classList.toggle('on', !!st.value); change(); } },
+    h('option', { value: '' }, __('阅读状态：全部')), ...Object.entries(STATUS).map(([k, label]) => h('option', { value: k, selected: f.status === k }, label)));
+  st.classList.toggle('on', !!f.status);
+  const colSels = m.columns.filter((c) => c.kind === 'select' || c.kind === 'tags').map((c) => {
+    const vals = new Set(c.kind === 'select' ? (c.options || []) : []);
+    for (const r of m.rows) { const v = m.cells?.[r.id]?.[c.id]?.text || ''; if (c.kind === 'tags') tagsOf(v).forEach((t) => vals.add(t)); else if (v) vals.add(v); }
+    const sel = h('select.mx-fsel', { title: c.name, onchange: () => { f.cols[c.id] = sel.value; sel.classList.toggle('on', !!sel.value); change(); } },
+      h('option', { value: '' }, __`${c.name}：全部`),
+      ...[...vals].map((v) => h('option', { value: v, selected: f.cols[c.id] === v }, v)),
+      h('option', { value: '__filled', selected: f.cols[c.id] === '__filled' }, __('（填了的）')),
+      h('option', { value: '__empty', selected: f.cols[c.id] === '__empty' }, __('（空着的）')));
+    sel.classList.toggle('on', !!f.cols[c.id]);
+    return sel;
+  });
+  const clear = h('button.link-btn', { hidden: !filterActive(f), onclick: () => { Object.assign(f, { q: '', star: false, status: '', cols: {} }); saveFilter(m); render(); } }, __('清除筛选'));
+  return h('div.mx-filter', {}, star, q, st, ...colSels, h('span.mx-fcount.muted.small-text'), clear);
+}
+
+bus.on('stars', () => {
+  if (!page) return;
+  for (const b of page.querySelectorAll('.star-btn')) b._paintStar?.();
+  const m = cur();
+  if (m && filterOf(m).star) applyFilter(m);
+});
+
 function render() {
   bus.emit('matrix:change');
   if (!page) return;
@@ -332,7 +413,8 @@ function render() {
     m && !isDock ? h('button.btn.small', { onclick: () => addColumn(m) }, __('＋ 列')) : null,
     m && !isDock ? h('button.btn.small.primary.mx-fillbtn', { title: __('让 AI 读每篇的全文，把空着的格子填上（已经有内容的不动）'), onclick: () => aiFill(m, m.rows, m.columns) }, fillCtrl ? __`✨ 填写中 ${fillCtrl.done}/${fillCtrl.total}…` : __('✨ AI 填空白格')) : null,
     fillCtrl ? h('button.btn.small', { onclick: () => { fillCtrl.stop = true; } }, __('停止')) : null,
-    m ? h('button.btn.small', { onclick: (e) => exportMenu(m, e.currentTarget) }, __('导出 ▾')) : null,
+    m ? h('button.btn.small.mx-filterbtn' + (filterActive(filterOf(m)) ? '.on' : ''), { title: __('只显示符合条件的文献：星标、阅读状态、关键词、某一列的值'), onclick: () => { const f = filterOf(m); f.open = !f.open; saveFilter(m); render(); } }, __('筛选')) : null,
+    m ? h('button.btn.small', { title: __('导出的是现在显示的这些行（筛选过就只导出筛选出来的）'), onclick: (e) => exportMenu(m, e.currentTarget) }, __('导出 ▾')) : null,
     m ? h('button.btn.small', { onclick: (e) => matrixMenu(m, e.currentTarget) }, '⋯') : null,
     h('span.mx-spacer'),
     app.doc ? (isDock
@@ -362,6 +444,7 @@ function render() {
   const shown = isDock && onlyCur && here ? [here] : m.rows;
   shown.forEach((r) => { const ri = m.rows.indexOf(r);
     const docCell = h('td.mx-doc', {},
+      starButton(r.id, { cls: '.mx-star' }),
       h('div.mx-doctitle', { title: __('打开这篇：表格会停在文献下面，可以一边读一边填'), onclick: () => { if (r === here) { setDocked(true); return; } docked = true; setPref('fr.matrixDock', '1'); openDocById(r.id, r); } }, r.title || r.id),
       h('div.meta.rs-bib', {}, ''),
       h('div.mx-rowacts', {},
@@ -376,7 +459,7 @@ function render() {
   table.append(tbody);
   // 重画整张表时记住滚到哪了（改一格、排序、拖列之后不跳回表头）
   const old = page.querySelector('.mx-scroll'), keep = old ? [old.scrollTop, old.scrollLeft] : null;
-  page.replaceChildren(...[grip, head, isDock ? null : draftsBanner(m)].filter(Boolean), m.rows.length ? h('div.mx-scroll', {}, table) : h('div.mx-empty', {},
+  page.replaceChildren(...[grip, head, filterBar(m), isDock ? null : draftsBanner(m)].filter(Boolean), m.rows.length ? h('div.mx-scroll', {}, table, h('div.mx-fnone.muted', { hidden: true }, __('没有符合筛选条件的文献'))) : h('div.mx-empty', {},
     h('p', {}, __('这个矩阵还没有文献。')),
     h('button.btn.primary', { onclick: () => addDocsMenu(m) }, __('＋ 添加文献')),
     h('p.muted.small-text', {}, __('也可以在书库里 ⌘ 点选几篇，选“加入文献矩阵…”。'))));
@@ -389,6 +472,9 @@ function render() {
     if (tr) sc.scrollTop = Math.max(0, tr.offsetTop - sc.querySelector('thead').offsetHeight - 4);
   }
   fillDocMeta(docCells);
+  applyFilter(m);
+  // 星标、阅读状态是另外读的：读到了再筛一次
+  if (filterActive(filterOf(m))) Promise.all([starsReady(), statusReady()]).then(() => { if (cur() === m) applyFilter(m); });
 }
 
 function setCell(m, r, c, text) {
@@ -492,38 +578,52 @@ function moveCol(m, c, to) {
 // 拖动：一次只拖一样东西（行或列）
 let dragging = null; // { kind: 'row' | 'col', item }
 const clearDrop = () => page?.querySelectorAll('.drop-before, .drop-after').forEach((el) => el.classList.remove('drop-before', 'drop-after'));
-// 行：只有按住 ⠿ 才能拖（格子里还要选字、编辑）
+// 行：按住 ⠿ 上下拖（格子里还要选字、编辑，所以只认这个把手）。用指针事件自己算落点：
+// 行很高、表格要滚动时也能拖到很远的地方——拖到表格上下边缘会自动滚
 function rowDrag(m, tr, r) {
   const grip = tr.querySelector('.mx-rowgrip');
-  grip.addEventListener('pointerdown', () => { tr.draggable = true; });
-  grip.addEventListener('pointerup', () => { tr.draggable = false; });
-  tr.addEventListener('dragstart', (e) => {
-    if (!tr.draggable) return;
-    dragging = { kind: 'row', item: r };
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', r.title || r.id);
-    tr.classList.add('dragging');
-  });
-  tr.addEventListener('dragend', () => { tr.draggable = false; tr.classList.remove('dragging'); dragging = null; clearDrop(); });
-  tr.addEventListener('dragover', (e) => {
-    if (dragging?.kind !== 'row') return;
-    e.preventDefault();
-    const b = tr.getBoundingClientRect();
-    const after = e.clientY > b.top + b.height / 2;
+  let target = null, after = false, lastY = 0, raf = 0, sc = null;
+  const pickTarget = (y) => {
+    const rows = [...tr.parentElement.querySelectorAll('tr[data-row]')].filter((x) => !x.hidden);
     clearDrop();
-    tr.classList.add(after ? 'drop-after' : 'drop-before');
-  });
-  tr.addEventListener('drop', (e) => {
-    if (dragging?.kind !== 'row') return;
-    e.preventDefault();
-    const b = tr.getBoundingClientRect();
-    const after = e.clientY > b.top + b.height / 2;
-    const it = dragging.item;
-    clearDrop();
-    if (it === r) return;
-    const rest = m.rows.filter((x) => x !== it);
-    let to = rest.indexOf(r) + (after ? 1 : 0);
-    moveRow(m, it, to);
+    target = null;
+    for (const x of rows) {
+      const b = x.getBoundingClientRect();
+      if (y < b.top + b.height / 2) { target = x; after = false; break; }
+    }
+    if (!target && rows.length) { target = rows[rows.length - 1]; after = true; }
+    if (target === tr) { target = null; return; }
+    target?.classList.add(after ? 'drop-after' : 'drop-before');
+  };
+  const tick = () => {
+    if (!sc) return;
+    const b = sc.getBoundingClientRect(), head = sc.querySelector('thead')?.offsetHeight || 0, edge = 48;
+    const top = b.top + head;
+    const v = lastY < top + edge ? -Math.ceil((top + edge - lastY) / 3) : lastY > b.bottom - edge ? Math.ceil((lastY - (b.bottom - edge)) / 3) : 0;
+    if (v) { sc.scrollTop += v; pickTarget(lastY); }
+    raf = requestAnimationFrame(tick);
+  };
+  dragGrip(grip, {
+    start: (e) => {
+      sc = tr.closest('.mx-scroll');
+      tr.classList.add('dragging');
+      document.body.classList.add('mx-rowdragging');
+      lastY = e.clientY;
+      raf = requestAnimationFrame(tick);
+    },
+    move: (ev) => { lastY = ev.clientY; pickTarget(ev.clientY); },
+    end: () => {
+      cancelAnimationFrame(raf);
+      sc = null;
+      tr.classList.remove('dragging');
+      document.body.classList.remove('mx-rowdragging');
+      clearDrop();
+      const t = target && m.rows.find((x) => x.id === target.dataset.row);
+      target = null;
+      if (!t || t === r) return;
+      const rest = m.rows.filter((x) => x !== r);
+      moveRow(m, r, rest.indexOf(t) + (after ? 1 : 0));
+    },
   });
 }
 // 列：按住列头左右拖
@@ -832,9 +932,10 @@ ${t.text}${t.truncated ? '\n……（后文已截断）' : ''}
 // ---------- 导出 ----------
 async function exportMenu(m, anchor) {
   const { menuAt, copyRich } = await import('./cite.js');
-  const metas = await docMetas(m.rows.map((r) => r.id));
+  const rows = m.rows.filter((r) => rowMatches(m, r)); // 筛选过：只导出显示的
+  const metas = await docMetas(rows.map((r) => r.id));
   const label = (r, i) => { const x = metas[i] || {}; const who = [x.creators, x.year].filter(Boolean).join(', '); return `${r.title}${who ? ` (${who})` : ''}`; };
-  const grid = () => [[__('文献'), ...m.columns.map((c) => c.name)], ...m.rows.map((r, i) => [label(r, i), ...m.columns.map((c) => m.cells?.[r.id]?.[c.id]?.text || '')])];
+  const grid = () => [[__('文献'), ...m.columns.map((c) => c.name)], ...rows.map((r, i) => [label(r, i), ...m.columns.map((c) => m.cells?.[r.id]?.[c.id]?.text || '')])];
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const r = anchor.getBoundingClientRect();
   menuAt(r.left, r.bottom + 4, [
@@ -851,7 +952,7 @@ async function exportMenu(m, anchor) {
     [__('下载 Markdown'), () => downloadBlob(new Blob([toMarkdown(grid())], { type: 'text/markdown;charset=utf-8' }), `${m.name}.md`)],
     [__('插进一条新笔记'), async () => {
       closeMatrix();
-      await app.notes.create({ title: m.name, md: `${toMarkdown(grid())}\n`, docs: m.rows.slice(0, 50).map((x) => ({ id: x.id, title: x.title })) });
+      await app.notes.create({ title: m.name, md: `${toMarkdown(grid())}\n`, docs: rows.slice(0, 50).map((x) => ({ id: x.id, title: x.title })) });
       toast(__('已新建笔记（可以在笔记里导出 Word）'));
     }],
   ]);

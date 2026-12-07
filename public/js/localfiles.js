@@ -5,6 +5,7 @@ import { icon } from './icons.js';
 import { app } from './app.js';
 import { library } from './library.js';
 import { statusBadge, statusMenuItems, statusReady } from './status.js';
+import { starMark, starMenuItem } from './stars.js';
 import { menuAt } from './cite.js';
 
 import { t as __ } from '/js/i18n.js';
@@ -77,7 +78,7 @@ function folderBrowser(box, { pick = false, onPick } = {}) {
           title: __`${f.path}\n右键：改名、加入 Zotero、阅读状态…`,
           onclick: () => { api('/api/fs/remember', { method: 'POST', json: { dir: r.dir } }).catch(() => {}); app.docs.open({ kind: 'path', path: f.path }); },
           oncontextmenu: (e) => { e.preventDefault(); localDocMenu(e, { id, path: f.path, title: baseName(f.name) }); },
-        }, h('span.lf-ic', {}, '📄'), h('span.lf-name', {}, f.name.replace(/\.pdf$/i, '')), statusBadge(id, { text: false }), h('span.lf-meta', {}, sizeText(f.size))));
+        }, h('span.lf-ic', {}, '📄'), h('span.lf-name', {}, f.name.replace(/\.pdf$/i, '')), starMark(id), statusBadge(id, { text: false }), h('span.lf-meta', {}, sizeText(f.size))));
       }
     }
     if (!rows.length) rows.push(h('div.muted.small-text', { style: { padding: '8px' } }, pick ? __('这里没有子文件夹') : __('这个文件夹里没有 PDF')));
@@ -426,7 +427,7 @@ export function localDocMenu(e, doc, after) {
     items.push([__('复制到文件夹…'), () => exportToFolder([doc.path && isLocal ? { path: doc.path } : { zoteroKey: doc.zoteroKey || z?.[2], zoteroLib: doc.zoteroLib || z?.[1] || '', title: doc.title }])]);
   }
   items.push([__('放进阅读器分类…'), () => import('./categorypick.js').then((m) => m.pickCategories([{ id: doc.id, title: doc.title, path: doc.path, zoteroKey: doc.zoteroKey, zoteroLib: doc.zoteroLib }]))]);
-  items.push(...statusMenuItems(doc.id));
+  items.push(starMenuItem(doc.id), ...statusMenuItems(doc.id));
   if (isLocal) items.push([OS === 'win' ? __('移到回收站…') : __('移到废纸篓…'), () => trashDoc(doc)]);
   if (after) items.push(...after);
   menuAt(e.clientX, e.clientY, items);

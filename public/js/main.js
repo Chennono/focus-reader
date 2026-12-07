@@ -23,6 +23,7 @@ import { library } from './library.js';
 import { quickCopy, quoteSelection, onDocumentOpen } from './cite.js';
 import './search.js'; // 打开文献后在后台建全文索引
 import { installStatusTracking } from './status.js';
+import { installStarChip } from './stars.js';
 import { installResizers } from './resize.js';
 
 import { t as __ } from '/js/i18n.js';
@@ -120,6 +121,7 @@ $('#docTitle').addEventListener('contextmenu', (e) => {
 });
 $('#docTitle').title = __('右键：改名、在文件夹中显示、加入 Zotero…');
 installStatusTracking();
+installStarChip();
 installResizers();
 // 保险：外层容器万一被滚动了（老浏览器不支持 overflow: clip），立刻复位，工具栏不会被截掉
 for (const el of [document.documentElement, document.body, $('#app'), $('#main'), $('#viewerWrap')]) {

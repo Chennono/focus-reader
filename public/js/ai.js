@@ -65,32 +65,64 @@ export function modelLabel(value) {
   return String(value || '').split('::').pop();
 }
 
-async function docContext(mode, quote) {
+// 粗估词元数：中日韩文字约一字一个，其他文字约 3.6 个字符一个（模型的上下文按词元算，不按字数）
+const TOKEN_CAP = 180000;
+const estTokens = (t) => { const cjk = (t.match(/[　-鿿가-힯＀-￯]/g) || []).length; return cjk + (t.length - cjk) / 3.6; };
+
+// 全文：放得下就整篇发；放不下时完整发送以正在读的地方为中心的一段连续页（靠前的话从第 1 页起），
+// 其余每页只发开头几行，并告诉 AI 哪些页不完整（scale < 1：模型说放不下时缩小重试）
+async function fullContext(v, scale = 1) {
+  const texts = [];
+  for (const p of v.pages) texts.push(joinLines(await v.pageText(p.index)));
+  const charCap = (S.fullTextLimit || 400000) * scale, tokCap = TOKEN_CAP * scale;
+  const unit = (t) => Math.max(t.length / charCap, estTokens(t) / tokCap); // 占预算的比例
+  const f = texts.map(unit);
+  const n = texts.length, label = (i) => v.pages[i].label;
+  const total = f.reduce((a, b) => a + b, 0);
+  if (total <= 1) return { text: texts.map((t, i) => __`[第${label(i)}页]\n${t}`).join('\n\n'), cut: null };
+  const full = 0.85;
+  const cur = Math.min(n - 1, Math.max(0, v.currentPageIndex?.() ?? 0));
+  let lo, hi, used;
+  const prefix = f.slice(0, cur + 1).reduce((a, b) => a + b, 0);
+  if (prefix <= full * 0.6) { lo = 0; hi = cur; used = prefix; } else { lo = hi = cur; used = f[cur]; }
+  // 从起点往两边扩（往后两页、往前一页），哪边放不下就停哪边，保持连续
+  for (let canF = true, canB = true, turn = 0; canF || canB;) {
+    const fwd = canF && (!canB || turn++ % 3 !== 2);
+    const k = fwd ? hi + 1 : lo - 1;
+    if (k < 0 || k >= n || used + f[k] > full) { if (fwd) canF = false; else canB = false; continue; }
+    used += f[k];
+    if (fwd) hi = k; else lo = k;
+  }
+  const others = n - (hi - lo + 1);
+  const headLen = Math.max(80, Math.min(600, Math.floor(((1 - used) * 0.9 * charCap) / Math.max(1, others))));
+  const parts = texts.map((t, i) => (i >= lo && i <= hi)
+    ? __`[第${label(i)}页]\n${t}`
+    : __`[第${label(i)}页·只有开头]\n${t.slice(0, headLen)}${t.length > headLen ? '…' : ''}`);
+  let out = '', acc = 0;
+  for (const part of parts) { const u = unit(part); if (acc + u > 1) break; out += (out ? '\n\n' : '') + part; acc += u; }
+  return { text: out, cut: { from: label(lo), to: label(hi), pages: n } };
+}
+
+async function docContext(mode, quote, scale = 1) {
   const v = app.viewer;
-  if (!v?.pages.length) return '';
+  if (!v?.pages.length) return { text: '' };
   if (mode === 'page') {
     const page = quote?.page ?? v.currentPageIndex();
-    return __`<当前页 第${v.pages[page].label}页>\n${joinLines(await v.pageText(page))}\n</当前页>`;
+    return { text: __`<当前页 第${v.pages[page].label}页>\n${joinLines(await v.pageText(page))}\n</当前页>` };
   }
   if (mode === 'full') {
-    const parts = [];
-    let total = 0;
-    for (const p of v.pages) {
-      const t = joinLines(await v.pageText(p.index));
-      parts.push(__`[第${p.label}页]\n${t}`);
-      total += t.length;
-      if (total > S.fullTextLimit) { parts.push(__('……（后文已截断）')); break; }
-    }
-    return __`<文档全文>\n${parts.join('\n\n')}\n</文档全文>`;
+    const { text, cut } = await fullContext(v, scale);
+    const note = cut ? __`\n（这篇太长，放不下全文：第 ${cut.from}–${cut.to} 页是完整的，其他页标着“只有开头”，只有每页开头几行。问到不完整的页时，先根据开头和目录回答并说明哪些是推测；需要细节时，请用户翻到那几页后把上下文换成“当前页”再问，或者选中那段文字再问，或者在设置里调高“全文上下文字数上限”。不要让用户自己粘贴原文。）` : '';
+    return { text: __`<文档全文>\n${text}\n</文档全文>${note}`, cut };
   }
-  return '';
+  return { text: '' };
 }
 
 // 附带的资料（多篇文献、笔记）：放进系统提示，每篇单独标出
-async function attachmentsContext(list) {
+async function attachmentsContext(list, scale = 1) {
   if (!list?.length) return '';
   const { docText } = await import('./doctext.js');
-  const per = Math.max(20000, Math.floor((S.fullTextLimit || 160000) / Math.max(1, list.filter((x) => x.kind === 'doc' || x.kind === 'file').length)));
+  const per = Math.max(20000 * scale, Math.floor(((S.fullTextLimit || 400000) * scale) / Math.max(1, list.filter((x) => x.kind === 'doc' || x.kind === 'file').length)));
   const out = [];
   for (const a of list) {
     if (a.kind === 'file') {
@@ -109,11 +141,12 @@ async function attachmentsContext(list) {
   return out.join('\n\n');
 }
 
-export async function systemPrompt(mode, quote, attachments) {
+// 返回 { system, cut }：cut 不为空表示全文放不下，只完整发送了 cut.from–cut.to 页
+export async function systemPrompt(mode, quote, attachments, scale = 1) {
   const d = app.doc;
   const meta = d ? `《${d.title}》${d.creators ? `（${d.creators}${d.year ? `, ${d.year}` : ''}）` : ''}` : '';
-  const ctx = await docContext(mode, quote);
-  return [
+  const { text: ctx, cut } = await docContext(mode, quote, scale);
+  const system = [
     `你是一位严谨、耐心的阅读助手，正在帮助用户精读文档${meta}。`,
     __`- 默认用${S.replyLang || '简体中文'}回答，先直接给出结论，再按需展开。`,
     __('- 解释术语和句子时结合文档语境，指出它在这里的具体含义。'),
@@ -121,9 +154,13 @@ export async function systemPrompt(mode, quote, attachments) {
     __('- 文档信息不足时直说，并给出最可能的理解。'),
     S.aiSystem ? `\n${S.aiSystem}` : '',
     ctx ? __`\n以下是文档内容，供回答时参考：\n${ctx}` : '',
-    attachments?.length ? __`\n用户另外附上了 ${attachments.length} 份资料（文献、笔记、文件）。回答时综合这些资料：比较、归纳时注明出自哪一份（用标题），资料之间有分歧要指出来。\n${await attachmentsContext(attachments)}` : '',
+    attachments?.length ? __`\n用户另外附上了 ${attachments.length} 份资料（文献、笔记、文件）。回答时综合这些资料：比较、归纳时注明出自哪一份（用标题），资料之间有分歧要指出来。\n${await attachmentsContext(attachments, scale)}` : '',
   ].filter(Boolean).join('\n');
+  return { system, cut };
 }
+
+// 模型说内容太长、放不下
+const TOO_LONG = /prompt is too long|too many tokens|context(?:[ _-]?length| window| limit)|maximum context|exceeds? (?:the )?(?:max|context|token)|input is too long|request too large|太长|超出.{0,6}(?:上下文|长度|限制)/i;
 
 const TEXT_EXT = /\.(txt|md|markdown|csv|tsv|json|tex|bib|ris|xml|ya?ml|log|py|r|rmd|qmd|js|ts|m|do|sql|ini|srt|vtt)$/i;
 const OFFICE_EXT = /\.(docx|docm|dotx|pptx|ppsx|xlsx|xlsm|odt|odp|ods|epub|rtf|html?|xhtml|doc|ppt|xls)$/i;
@@ -174,7 +211,7 @@ export class AIPanel {
     this.chatId = null;
     this.deletedChats = []; // 删掉的对话 id：另一个窗口保存时也不会把它带回来
     this.quote = null;
-    this.ctrl = null;
+    this.runs = new Map(); // 正在回答的对话：chatId → { ctrl, docId, docTitle, chat, reply, el }。换文献、换对话都不打断
     this.attachments = []; // 附带的资料：{ kind: 'doc' | 'note' | 'file', id, title, path?, zoteroKey?, zoteroLib?, text?（上传的文件） }
     this.attachEl = h('div.ai-attach');
     this.quoteEl.before(this.attachEl);
@@ -217,7 +254,7 @@ export class AIPanel {
     $('#aiClose').onclick = () => this.close();
     $('#aiNew').onclick = () => this.newChat();
     $('#aiHistory').onclick = (e) => this.#historyMenu(e.currentTarget);
-    this.sendBtn.onclick = () => (this.ctrl ? this.stop() : this.send());
+    this.sendBtn.onclick = () => (this.runs.has(this.chatId) ? this.stop() : this.send());
     this.input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); this.send(); }
       if (e.key === 'Escape') this.input.blur();
@@ -309,7 +346,7 @@ export class AIPanel {
       this.attachments.push(chip);
       this.#renderAttach();
       try {
-        chip.text = await fileText(f, S.fullTextLimit || 160000);
+        chip.text = await fileText(f, S.fullTextLimit || 400000);
         delete chip.loading;
       } catch (e) {
         this.attachments = this.attachments.filter((x) => x !== chip);
@@ -389,10 +426,15 @@ export class AIPanel {
 
   // chats：保存的所有对话；legacy：旧版本只存一个对话（state.chat）
   load(chats, chatId, legacy, legacyTime, deleted) {
-    this.stop();
     this.deletedChats = Array.isArray(deleted) ? deleted.slice(-300) : [];
     let list = Array.isArray(chats) ? chats.filter((c) => c && Array.isArray(c.messages)) : [];
     if (!list.length && Array.isArray(legacy) && legacy.length) list = [{ id: newId(), created: legacyTime || Date.now(), updated: legacyTime || Date.now(), messages: legacy }];
+    // 这篇有还在回答的对话（问完切走又切回来）：用正在写的那份，不用存下的半截
+    for (const r of this.runs.values()) {
+      if (r.docId !== app.doc?.id) continue;
+      const i = list.findIndex((c) => c.id === r.chat.id);
+      if (i >= 0) list[i] = r.chat; else list.unshift(r.chat);
+    }
     this.chats = list;
     let cur = list.find((c) => c.id === chatId) || list[0];
     if (!cur) { cur = { id: newId(), created: Date.now(), updated: Date.now(), messages: [] }; this.chats.unshift(cur); }
@@ -404,11 +446,17 @@ export class AIPanel {
     this.chatId = chat.id;
     this.messages = chat.messages;
     this.render();
+    this.#updateSend();
+  }
+
+  #updateSend() {
+    const busy = this.runs.has(this.chatId);
+    this.sendBtn.classList.toggle('stop', busy);
+    setIcon(this.sendBtn, busy ? 'stop' : 'send');
   }
 
   // 开新对话：当前的对话保留在历史里；当前本来就是空的就不重复建
   newChat() {
-    this.stop();
     const cur = this.chats.find((c) => c.id === this.chatId);
     if (cur && !cur.messages.length) { this.input.focus(); return; }
     const chat = { id: newId(), created: Date.now(), updated: Date.now(), messages: [] };
@@ -421,7 +469,6 @@ export class AIPanel {
   switchTo(id) {
     const chat = this.chats.find((c) => c.id === id);
     if (!chat || chat.id === this.chatId) return;
-    this.stop();
     this.#use(chat);
     bus.emit('chat:change');
   }
@@ -429,7 +476,7 @@ export class AIPanel {
   deleteChat(id) {
     const i = this.chats.findIndex((c) => c.id === id);
     if (i < 0) return;
-    if (id === this.chatId) this.stop();
+    this.runs.get(id)?.ctrl.abort();
     this.chats.splice(i, 1);
     this.deletedChats.push(id);
     if (id === this.chatId) {
@@ -453,10 +500,11 @@ export class AIPanel {
   // 两边问了不同的问题时，这边的保持不动，服务器上已经把另一段另存成一个对话，这里也加进来
   async syncFromServer() {
     const d = app.doc;
-    if (!d || this.ctrl) return; // 正在回答：等它答完
+    const busy = () => [...this.runs.values()].some((r) => r.docId === d?.id);
+    if (!d || busy()) return; // 正在回答：等它答完
     let st;
     try { st = await api(`/api/state?id=${encodeURIComponent(d.id)}`); } catch { return; }
-    if (app.doc !== d || this.ctrl || !Array.isArray(st?.chats)) return;
+    if (app.doc !== d || busy() || !Array.isArray(st?.chats)) return;
     const del = new Set([...(st.deletedChats || []), ...this.deletedChats]);
     this.deletedChats = [...del].slice(-300);
     let changed = false, reRender = false;
@@ -520,7 +568,11 @@ export class AIPanel {
       this.list.append(h('div.ai-empty', { html: __('选中文字后点 <b>问 AI</b>，原文会自动带过来。<br>也可以直接提问关于这篇文档的问题。') }));
       return;
     }
-    for (const m of this.messages) this.list.append(this.#bubble(m));
+    const run = this.runs.get(this.chatId);
+    for (const m of this.messages) {
+      if (run && m === run.reply) { run.el = h('div.msg.assistant'); this.#fillAssistant(run.el, m, true); this.list.append(run.el); }
+      else this.list.append(this.#bubble(m));
+    }
     this.list.scrollTop = this.list.scrollHeight;
   }
 
@@ -552,11 +604,9 @@ export class AIPanel {
     if (m.model && !streaming) el.append(h('div.meta', {}, modelLabel(m.model)));
   }
 
+  // 停掉当前对话正在生成的回答（其他对话、其他文献里的不受影响）
   stop() {
-    this.ctrl?.abort();
-    this.ctrl = null;
-    this.sendBtn.classList.remove('stop');
-    setIcon(this.sendBtn, 'send');
+    this.runs.get(this.chatId)?.ctrl.abort();
   }
 
   async send(text = this.input.value) {
@@ -564,7 +614,7 @@ export class AIPanel {
     const images = this.images.map(({ media, data, name }) => ({ media, data, name }));
     if (!question && !this.quote && !images.length) return;
     if (this.attachments.some((a) => a.loading)) { toast(__('文件还在读取，稍等一下再发送')); return; }
-    if (this.ctrl) this.stop();
+    if (this.runs.has(this.chatId)) this.stop();
     const quote = this.quote;
     const mode = S.aiContext;
     let content = '';
@@ -586,47 +636,76 @@ export class AIPanel {
     this.setQuote(null);
 
     const reply = { role: 'assistant', content: '', thinking: '', model: S.aiModel, info: [] };
-    this.messages.push(reply);
+    const msgs = this.messages;
+    msgs.push(reply);
+    const chat = this.chats.find((c) => c.id === this.chatId) || { id: this.chatId, created: Date.now(), messages: msgs };
+    const doc = app.doc;
     if (this.list.querySelector('.ai-empty')) this.list.replaceChildren();
     this.list.append(this.#bubble(userMsg));
-    const el = h('div.msg.assistant');
-    this.list.append(el);
+    const ctrl = new AbortController();
+    const run = { ctrl, docId: doc?.id, docTitle: doc?.title, chat, reply, el: h('div.msg.assistant') };
+    this.list.append(run.el);
+    this.runs.get(chat.id)?.ctrl.abort();
+    this.runs.set(chat.id, run);
+    this.#updateSend();
+    // 只在这段对话正显示着时画；切走了就只记在 reply 里，切回来时 render() 会接上
     const paint = rafThrottle(() => {
+      if (!run.el?.isConnected) return;
       const nearBottom = this.list.scrollHeight - this.list.scrollTop - this.list.clientHeight < 80;
-      this.#fillAssistant(el, reply, true);
+      this.#fillAssistant(run.el, reply, true);
       if (nearBottom) this.list.scrollTop = this.list.scrollHeight;
     });
     paint();
 
-    const ctrl = new AbortController();
-    this.ctrl = ctrl;
-    this.sendBtn.classList.add('stop');
-    setIcon(this.sendBtn, 'stop');
     try {
-      if (attachments.length) { reply.info.push(__`正在读取 ${attachments.length} 份资料…`); paint(); }
-      const system = await systemPrompt(mode, quote, attachments);
-      if (attachments.length) reply.info = reply.info.filter((x) => !x.startsWith('正在读取'));
-      const history = this.messages.slice(0, -1)
+      const reading = __`正在读取 ${attachments.length} 份资料…`;
+      let cutInfo = null;
+      if (attachments.length) { reply.info.push(reading); paint(); }
+      const history = msgs.slice(0, -1)
         .filter((m) => m.content && !m.error)
         .map((m) => ({ role: m.role, content: m.content, ...(m.images?.length ? { images: m.images.map(({ media, data }) => ({ media, data })) } : {}) }));
-      await streamAI({
-        model: S.aiModel, effort: S.aiEffort, system, messages: history, signal: ctrl.signal,
-        onEvent: (ev) => {
-          if (ev.type === 'text') reply.content += ev.text;
-          else if (ev.type === 'thinking') reply.thinking += ev.text;
-          else if (ev.type === 'info') reply.info.push(ev.text);
-          else if (ev.type === 'refusal' || ev.type === 'error') reply.error = ev.text;
-          else if (ev.type === 'done') reply.model = `${S.aiModel.split('::')[0]}::${ev.model || modelLabel(S.aiModel)}`;
-          paint();
-        },
-      });
+      // 模型说放不下：缩小全文重试（最多两次）
+      for (let scale = 1, tries = 0; ; tries++) {
+        const { system, cut } = await systemPrompt(mode, quote, attachments, scale);
+        if (app.doc !== doc) throw new Error(__('还没读完这篇的内容就换了文献，回到这篇再问一次'));
+        reply.info = reply.info.filter((x) => x !== reading && x !== cutInfo);
+        cutInfo = cut && __`全文太长，放不下：第 ${cut.from}–${cut.to} 页完整发送，其他页只发了开头几行。想问后面的细节，可以翻到那里选“当前页”或选中文字再问，也可以在设置里调高“全文上下文字数上限”。`;
+        if (cutInfo) reply.info.push(cutInfo);
+        paint();
+        reply.error = undefined;
+        await streamAI({
+          model: S.aiModel, effort: S.aiEffort, system, messages: history, signal: ctrl.signal,
+          onEvent: (ev) => {
+            if (ev.type === 'text') reply.content += ev.text;
+            else if (ev.type === 'thinking') reply.thinking += ev.text;
+            else if (ev.type === 'info') reply.info.push(ev.text);
+            else if (ev.type === 'refusal' || ev.type === 'error') reply.error = ev.text;
+            else if (ev.type === 'done') reply.model = `${S.aiModel.split('::')[0]}::${ev.model || modelLabel(S.aiModel)}`;
+            paint();
+          },
+        }).catch((e) => { if (e.name === 'AbortError') throw e; reply.error = e.message; });
+        if (!(reply.error && !reply.content && TOO_LONG.test(reply.error) && (mode === 'full' || attachments.length) && tries < 2)) break;
+        scale /= 2;
+      }
     } catch (e) {
       if (e.name !== 'AbortError') reply.error = e.message;
     } finally {
-      if (this.ctrl === ctrl) this.stop();
+      if (this.runs.get(chat.id) === run) this.runs.delete(chat.id);
+      if (this.chatId === chat.id) this.#updateSend();
       if (!reply.content && !reply.error) reply.error = __('（已停止）');
-      requestAnimationFrame(() => this.#fillAssistant(el, reply));
-      bus.emit('chat:change');
+      if (run.el?.isConnected) requestAnimationFrame(() => this.#fillAssistant(run.el, reply));
+      chat.updated = Date.now();
+      if (app.doc?.id === run.docId) bus.emit('chat:change');
+      else if (run.docId) {
+        // 已经换到别的文献：直接存进那篇的对话，并提示一下
+        api(`/api/state/chat?id=${encodeURIComponent(run.docId)}`, { method: 'PATCH', json: { chat: { id: chat.id, created: chat.created, updated: chat.updated, messages: chat.messages.slice(-80) } } }).catch(() => {});
+        if (reply.error !== __('（已停止）')) {
+          toast(reply.error ? __`《${run.docTitle}》的问 AI 出错了` : __`《${run.docTitle}》的问 AI 已经答完`, {
+            timeout: 8000, error: !!reply.error,
+            action: { label: __('回去看'), run: () => import('./library.js').then((m) => m.openDocById(run.docId)).then(() => this.open?.()) },
+          });
+        }
+      }
     }
   }
 }
