@@ -24,6 +24,8 @@ export class Sidebar {
       { id: 'toc', label: __('目录'), render: (box) => this.#renderToc(box) },
       { id: 'annots', label: __('标注'), render: (box) => this.#renderAnnots(box) },
       { id: 'cite', label: __('引用'), render: (box) => renderCite(box) },
+      // 文献矩阵的单篇卡片：只填正在读的这一篇
+      { id: 'mxcard', label: __('矩阵'), render: (box) => import('./matrix.js').then((m) => m.renderMatrixCard(box)) },
       // 书库是一整页（盖住阅读区）：最近阅读 / 本地文件夹 / 阅读状态 / 阅读器分类 + Zotero
       { id: 'library', label: __('书库'), lib: true, render: (box) => this.#renderLibrary(box) },
     ];

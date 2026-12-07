@@ -215,6 +215,9 @@ export class SelectionUI {
       btn('ask', __('问 AI'), () => { this.hideMenu(); window.getSelection().removeAllRanges(); app.ai.open(info); }),
       btn('speaker', '', () => speakText(info.text), __('朗读选中内容（S）')),
       btn('notebook', __('笔记'), () => { this.hideMenu(); app.notes?.insertSelection(info); }, __('加到笔记')),
+      app.matrixDocked || (app.sidebar?.isOpen && app.sidebar.current === 'mxcard')
+        ? btn('table', __('填表'), (e) => { const a = e.currentTarget; import('./matrix.js').then((m) => m.fillFromSelection(info, a)); }, __('把选中的文字填进文献矩阵这一篇的某一格'))
+        : '',
       btn('quote', __('引用'), () => { this.hideMenu(); import('./cite.js').then((m) => m.quoteSelection(info)); }, __('复制“引文”和文中引用（Q）')),
       btn('search', '', (e) => { import('./databases.js').then((m) => m.databaseMenu(e, info.text)); }, __('去数据库检索选中的文字')),
       btn('copy', '', () => { navigator.clipboard.writeText(info.text); toast(__('已复制')); this.hideMenu(); }, __('复制')),

@@ -289,7 +289,7 @@ document.addEventListener('keydown', (e) => {
     if (app.settingsModal.isOpen) return app.settingsModal.close();
     if (document.querySelector('.lf-overlay, .cmdk-wrap')) return;
     if (!isTypingTarget(e.target) && app.searchOpen) { import('./search.js').then((m) => m.closeSearch()); return; }
-    if (!isTypingTarget(e.target) && app.matrixOpen) { import('./matrix.js').then((m) => m.closeMatrix()); return; }
+    if (!isTypingTarget(e.target) && app.matrixOpen && !app.matrixDocked) { import('./matrix.js').then((m) => m.closeMatrix()); return; }
     if (!isTypingTarget(e.target) && app.sidebar.isLibrary && document.querySelector('#sideBody .sel')) { import('./selectbar.js').then((m) => m.clearSelection()); return; }
     if (!isTypingTarget(e.target) && app.sidebar.closeLibrary()) return;
     if (cardOpen()) return hideCard();

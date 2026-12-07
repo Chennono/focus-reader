@@ -1,6 +1,7 @@
 // 文献矩阵：每篇文献一行，列是研究问题、理论、方法、数据、发现、局限……写文献综述用。
 // AI 可以读全文先填一版（浅色底的格子是 AI 写的），你改过就算你的。可以导出 Word 表格、CSV、Markdown，或插进笔记。
 import { h, api, toast, stripTags, downloadBlob } from './util.js';
+import { icon } from './icons.js';
 import { S } from './settings.js';
 import { app } from './app.js';
 import { bus } from './bus.js';
@@ -8,6 +9,7 @@ import { library, openDocById } from './library.js';
 import { dialog } from './localfiles.js';
 import { docMetas, fillDocMeta } from './docmeta.js';
 
+import { titleKey } from './refs.js';
 import { t as __ } from '/js/i18n.js';
 const uid = (p) => `${p}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 export const DEFAULT_COLUMNS = [
@@ -93,15 +95,63 @@ export async function addToMatrix(docs) {
 }
 
 // ---------- 页面 ----------
-export async function openMatrix(id) {
+// 两种样子：整页（看全表、整理列）和“边读边填”（停在正在读的文献下面，可以拖高矮，换文献也不关）
+const pref = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
+const setPref = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+let docked = pref('fr.matrixDock', '0') === '1';
+let onlyCur = pref('fr.matrixOnlyCur', '0') === '1';
+let scrolledFor = null;
+
+export async function openMatrix(id, { dock } = {}) {
   await load();
   try { curId = id || curId || localStorage.getItem('fr.matrix') || data.matrices[0]?.id || null; } catch { curId = id || data.matrices[0]?.id || null; }
   if (curId && !cur()) curId = data.matrices[0]?.id || null;
+  if (dock != null) { docked = dock; setPref('fr.matrixDock', dock ? '1' : '0'); }
   if (!page) {
     page = h('div.mx-page');
-    document.getElementById('main').append(page);
     app.matrixOpen = true;
   }
+  scrolledFor = null;
+  mount();
+  render();
+}
+// 整页放在 #main 上面；边读边填放进阅读区下方，阅读区让出这块高度
+function mount() {
+  if (!page) return;
+  const dock = docked && Boolean(app.doc);
+  const parent = document.getElementById(dock ? 'viewerWrap' : 'main');
+  page.classList.toggle('docked', dock);
+  document.getElementById('app').classList.toggle('mx-docked', dock);
+  app.matrixDocked = dock;
+  if (page.parentElement !== parent) parent.append(page);
+  if (dock) applyDockHeight(Number(pref('fr.matrixDockH', '0')) || 0);
+}
+function applyDockHeight(px) {
+  const wrap = document.getElementById('viewerWrap');
+  const H = wrap.clientHeight || window.innerHeight;
+  const v = Math.round(Math.min(H - 140, Math.max(150, px || H * 0.42)));
+  document.getElementById('app').style.setProperty('--mx-h', `${v}px`);
+  return v;
+}
+function dockGrip() {
+  const g = h('div.mx-dockgrip', { title: __('上下拖，调整表格和文献各占多高') });
+  g.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    g.setPointerCapture(e.pointerId);
+    const bottom = document.getElementById('viewerWrap').getBoundingClientRect().bottom;
+    let last = 0;
+    const move = (ev) => { last = applyDockHeight(bottom - ev.clientY); };
+    const up = () => { g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); if (last) setPref('fr.matrixDockH', String(last)); app.viewer?.relayout?.(); };
+    g.addEventListener('pointermove', move);
+    g.addEventListener('pointerup', up);
+  });
+  return g;
+}
+export function setDocked(v) {
+  docked = v;
+  setPref('fr.matrixDock', v ? '1' : '0');
+  scrolledFor = null;
+  mount();
   render();
 }
 export function closeMatrix() {
@@ -110,31 +160,192 @@ export function closeMatrix() {
   page.remove();
   page = null;
   app.matrixOpen = false;
+  app.matrixDocked = false;
+  document.getElementById('app').classList.remove('mx-docked');
   return true;
 }
-bus.on('document:open', () => closeMatrix());
+// 换了文献：边读边填时表格留着，跳到这篇那一行；整页时（挡着文献）照旧关掉
+bus.on('document:open', () => {
+  if (page && docked) { scrolledFor = null; mount(); render(); } else closeMatrix();
+});
+
+// 当前文献在不在矩阵里；不在就加一行
+// 同一篇可能换过 id（从 Zotero 打开过、又从文件打开过）：id 对不上时按题目认
+const sameTitle = (a, b) => { const x = titleKey(a), y = titleKey(b); return x.length >= 12 && x === y; };
+const matchRow = (m, d) => (d ? m.rows.find((r) => r.id === d.id) || m.rows.find((r) => sameTitle(r.title, d.title)) : null);
+const curRow = (m) => matchRow(m, app.doc);
+function addCurrentDoc(m) {
+  const d = app.doc;
+  if (!d || curRow(m)) return curRow(m);
+  const r = { id: d.id, title: stripTags(d.title || ''), path: d.path || null, zoteroKey: d.zotero?.key || null, zoteroLib: d.zotero?.lib || null };
+  m.rows.push(r);
+  if (m.drafts) delete m.drafts[d.id];
+  m.updated = Date.now();
+  saveAll();
+  return r;
+}
+
+// 侧栏单篇卡片里填的：先记成“草稿”（填了格子、还没放进表格），表格那边可以挑着汇总进来
+function rowFor(m, d) {
+  const row = matchRow(m, d);
+  if (row) return { r: row, inTable: true };
+  const r = { id: d.id, title: stripTags(d.title || ''), path: d.path || null, zoteroKey: d.zotero?.key || null, zoteroLib: d.zotero?.lib || null };
+  return { r, inTable: false };
+}
+function noteDraft(m, r) {
+  if (m.rows.some((x) => x.id === r.id)) return;
+  m.drafts ??= {};
+  if (!m.drafts[r.id]) { m.drafts[r.id] = { ...r, at: Date.now() }; saveAll(); }
+}
+const filledCount = (m, id) => Object.values(m.cells?.[id] || {}).filter((v) => v?.text).length;
+const draftsOf = (m) => Object.values(m.drafts || {}).filter((d) => !m.rows.some((r) => r.id === d.id) && filledCount(m, d.id));
+
+// 文献里选中的文字 → 当前文献那一行的某一格（追加在后面，带页码）
+export async function fillFromSelection(info, anchor) {
+  await load();
+  const m = cur();
+  if (!m || !info?.text) { toast(__('先打开一个文献矩阵')); return; }
+  const cols = m.columns.filter((c) => !c.kind);
+  const { menuAt } = await import('./cite.js');
+  const rect = anchor?.getBoundingClientRect?.() || { left: innerWidth / 2, bottom: innerHeight / 2 };
+  const quote = `“${info.text.replace(/\s+/g, ' ').trim()}”${info.page != null ? `（p. ${info.page + 1}）` : ''}`;
+  menuAt(rect.left, rect.bottom + 4, cols.map((c) => [c.name, () => {
+    if (!app.doc) return;
+    const r = app.matrixDocked ? addCurrentDoc(m) : rowFor(m, app.doc).r;
+    if (!app.matrixDocked) noteDraft(m, r);
+    const old = m.cells?.[r.id]?.[c.id]?.text || '';
+    setCell(m, r, c, old ? `${old}\n${quote}` : quote);
+    window.getSelection()?.removeAllRanges();
+    render();
+    toast(__`已填进“${c.name}”`);
+  }]));
+}
+
+// ---------- 侧栏：单篇卡片 ----------
+// 只看正在读的这一篇：矩阵的每一列竖着排成一张表单，专心填这一篇；表格里汇总哪些篇自己挑
+export async function renderMatrixCard(box) {
+  if (!app.doc) { box.append(h('div.mxc-empty.muted', {}, __('打开一篇文献后，在这里按矩阵的各列填这一篇。'))); return; }
+  await load();
+  try { curId = curId || localStorage.getItem('fr.matrix') || data.matrices[0]?.id || null; } catch {}
+  if (curId && !cur()) curId = data.matrices[0]?.id || null;
+  const m = cur();
+  if (!m) {
+    box.append(h('div.mxc-empty', {},
+      h('p', {}, __('文献矩阵：每篇文献按同样几列（研究问题、理论、方法、数据、发现……）记下来，读完一批后放在一张表里比较。')),
+      h('p.muted.small-text', {}, __('在这里一篇一篇专心填，之后在表格里挑着汇总。')),
+      h('button.btn.small.primary', { onclick: async () => { curId = newMatrix(__('文献矩阵')).id; await saveAll(); app.sidebar.refresh(); } }, __('新建一个矩阵'))));
+    return;
+  }
+  const d = app.doc;
+  const { r, inTable } = rowFor(m, d);
+  const pick = h('select.mx-pick', { onchange: (e) => { curId = e.target.value; try { localStorage.setItem('fr.matrix', curId); } catch {} app.sidebar.refresh(); } },
+    ...data.matrices.map((x) => h('option', { value: x.id, selected: x.id === curId }, x.name)));
+  const n = filledCount(m, r.id);
+  const status = inTable
+    ? h('div.mxc-status.ok', {}, __('✓ 已在表格里'))
+    : h('div.mxc-status', {}, n ? __`已填 ${n} 格，还没放进表格` : __('还没放进表格'), h('button.link-btn', { onclick: () => { addCurrentDoc(m); app.sidebar.refresh(); toast(__('已放进表格')); } }, __('放进表格')));
+  const busy = Boolean(fillCtrl);
+  const top = h('div.mxc-top', {},
+    h('div.mxc-row', {}, pick,
+      h('button.btn.small', { title: __('在表格里看（放到文献下面，可以和别的文献比较）'), onclick: () => openMatrix(m.id, { dock: true }) }, __('▦ 表格'))),
+    status,
+    h('div.mxc-row', {},
+      h('button.btn.small.primary', { disabled: busy, title: __('AI 读这篇，把空着的格子填上（已经有内容的不动）'), onclick: async () => { noteDraft(m, r); await aiFill(m, [r], m.columns); app.sidebar.refresh(); } }, busy ? __('✨ 填写中…') : __('✨ AI 填空白')),
+      h('span.muted.small-text', {}, __('选中文献里的文字，点“填表”可以直接放进某一格'))));
+  const fields = h('div.mxc-fields');
+  for (const c of m.columns) {
+    const v = m.cells?.[r.id]?.[c.id];
+    const save = (text) => {
+      text = text.trim();
+      if ((m.cells?.[r.id]?.[c.id]?.text || '') === text) return;
+      noteDraft(m, r);
+      setCell(m, r, c, text);
+      lab.classList.toggle('ai', false);
+      if (!inTable) status.firstChild.nodeValue = __`已填 ${filledCount(m, r.id)} 格，还没放进表格`;
+    };
+    const lab = h(`div.mxc-label${v?.ai ? '.ai' : ''}`, { title: c.hint || '' }, c.name, v?.ai ? h('span.mxc-aitag', {}, 'AI') : null);
+    let input;
+    if (c.kind === 'select') {
+      input = h('select.mxc-select', { onchange: (e) => save(e.target.value) }, h('option', { value: '' }, '—'),
+        ...[...new Set([...(c.options || []), ...(v?.text && !(c.options || []).includes(v.text) ? [v.text] : [])])].map((o) => h('option', { value: o, selected: o === v?.text }, o)));
+    } else {
+      input = h('textarea.mxc-input', { rows: c.kind === 'tags' ? 1 : 2, placeholder: c.kind === 'tags' ? __('标签，用分号隔开') : c.hint || '', spellcheck: false });
+      input.value = v?.text || '';
+      const grow = () => { input.style.height = 'auto'; input.style.height = `${input.scrollHeight + 2}px`; };
+      input.addEventListener('input', grow);
+      input.addEventListener('keydown', (e) => e.stopPropagation());
+      input.addEventListener('blur', () => save(c.kind === 'tags' ? tagsOf(input.value).join('; ') : input.value));
+      requestAnimationFrame(grow);
+    }
+    input.dataset.col = c.id;
+    const spark = c.kind || skipAI(c) ? null : h('button.mx-mini', { title: __('AI 重写这一格'), onclick: (e) => { noteDraft(m, r); cellMenu(m, r, c, e.currentTarget); } }, '✨');
+    fields.append(h('div.mxc-field', {}, h('div.mxc-labrow', {}, lab, spark), input));
+  }
+  box.append(h('div.mxc', {}, top, fields));
+}
+// 表格那边改了 / AI 填好了：侧栏卡片跟着刷新（正在打字的时候不动）
+bus.on('matrix:change', () => {
+  if (app.sidebar?.current !== 'mxcard' || !app.sidebar.isOpen) return;
+  if (document.activeElement?.closest?.('.mxc')) return;
+  app.sidebar.refreshSoon?.();
+});
+
+// 表格里：侧栏填过、还没放进来的文献，挑着汇总进来
+function draftsBanner(m) {
+  const list = draftsOf(m);
+  if (!list.length) return null;
+  return h('div.mx-drafts', {},
+    h('span', {}, __`有 ${list.length} 篇在侧栏填过、还没放进表格`),
+    h('button.btn.small.primary', { onclick: () => {
+      const checks = list.map((d) => ({ d, box: h('input', { type: 'checkbox', checked: true }) }));
+      const body = h('div.cite-form', {},
+        h('div.muted.small-text', {}, __('勾选要放进表格的文献（没勾的留在侧栏，之后还能再加）')),
+        ...checks.map(({ d, box }) => h('label.cite-line.mxd-item', {}, box, h('span', {}, `${d.title || d.id}`), h('span.muted.small-text', {}, __`（${filledCount(m, d.id)} 格）`))));
+      dialog(__('汇总到表格'), body, [[__('取消')], [__('放进表格'), async () => {
+        let k = 0;
+        for (const { d, box } of checks) if (box.checked && !m.rows.some((r) => r.id === d.id)) { const { at, ...row } = d; m.rows.push(row); delete m.drafts[d.id]; k++; }
+        m.updated = Date.now();
+        await saveAll();
+        render();
+        toast(__`已放进 ${k} 篇`);
+      }, true]]);
+    } }, __('挑选放进表格…')));
+}
 
 let fillCtrl = null; // 正在 AI 填写：{ stop, done, total }
 
 function render() {
+  bus.emit('matrix:change');
   if (!page) return;
   try { if (curId) localStorage.setItem('fr.matrix', curId); } catch {}
   const m = cur();
   const pick = h('select.mx-pick', { onchange: (e) => { if (e.target.value === '__new') { const nm = prompt(__('新矩阵的名字'), __('文献矩阵')); if (nm) { curId = newMatrix(nm).id; saveAll(); } } else curId = e.target.value; render(); } },
     ...data.matrices.map((x) => h('option', { value: x.id, selected: x.id === curId }, `${x.name}（${x.rows.length}）`)), h('option', { value: '__new' }, __('＋ 新建矩阵…')));
+  const isDock = page.classList.contains('docked');
+  const here = m && app.doc ? curRow(m) : null;
   const head = h('div.mx-head', {},
-    h('button.lib-back', { onclick: () => closeMatrix() }, app.sidebar?.isLibrary ? __('← 返回书库') : app.doc ? __('← 返回阅读') : __('× 关闭')),
+    isDock ? null : h('button.lib-back', { onclick: () => closeMatrix() }, app.sidebar?.isLibrary ? __('← 返回书库') : app.doc ? __('← 返回阅读') : __('× 关闭')),
     h('span.lib-title', {}, __('文献矩阵')),
     data.matrices.length ? pick : null,
-    m ? h('button.btn.small', { onclick: () => addDocsMenu(m) }, __('＋ 添加文献')) : null,
-    m ? h('button.btn.small', { title: m.research ? __`我的研究：${m.research}` : __('写下你的研究问题、对象、数据和方法，AI 填“和我的研究”这一列时会对照着写'), onclick: () => editResearch(m) }, m.research ? __('我的研究 ✓') : __('我的研究…')) : null,
-    m ? h('button.btn.small', { onclick: () => addColumn(m) }, __('＋ 列')) : null,
-    m ? h('button.btn.small.primary.mx-fillbtn', { title: __('让 AI 读每篇的全文，把空着的格子填上（已经有内容的不动）'), onclick: () => aiFill(m, m.rows, m.columns) }, fillCtrl ? __`✨ 填写中 ${fillCtrl.done}/${fillCtrl.total}…` : __('✨ AI 填空白格')) : null,
+    m && isDock && app.doc ? (here
+      ? h('button.btn.small' + (onlyCur ? '.on' : ''), { title: __('只显示正在读的这篇（再点一下显示全部）'), onclick: () => { onlyCur = !onlyCur; setPref('fr.matrixOnlyCur', onlyCur ? '1' : '0'); scrolledFor = null; render(); } }, onlyCur ? __('✓ 只看这篇') : __('只看这篇'))
+      : h('button.btn.small.primary', { title: __('把正在读的这篇加进这个矩阵'), onclick: () => { addCurrentDoc(m); scrolledFor = null; render(); } }, __('＋ 加入正在读的这篇'))) : null,
+    m && isDock && here ? h('button.btn.small', { title: __('AI 读这篇，把这一行空着的格子填上'), onclick: () => aiFill(m, [here], m.columns) }, __('✨ 填这篇')) : null,
+    m && !isDock ? h('button.btn.small', { onclick: () => addDocsMenu(m) }, __('＋ 添加文献')) : null,
+    m && !isDock ? h('button.btn.small', { title: m.research ? __`我的研究：${m.research}` : __('写下你的研究问题、对象、数据和方法，AI 填“和我的研究”这一列时会对照着写'), onclick: () => editResearch(m) }, m.research ? __('我的研究 ✓') : __('我的研究…')) : null,
+    m && !isDock ? h('button.btn.small', { onclick: () => addColumn(m) }, __('＋ 列')) : null,
+    m && !isDock ? h('button.btn.small.primary.mx-fillbtn', { title: __('让 AI 读每篇的全文，把空着的格子填上（已经有内容的不动）'), onclick: () => aiFill(m, m.rows, m.columns) }, fillCtrl ? __`✨ 填写中 ${fillCtrl.done}/${fillCtrl.total}…` : __('✨ AI 填空白格')) : null,
     fillCtrl ? h('button.btn.small', { onclick: () => { fillCtrl.stop = true; } }, __('停止')) : null,
     m ? h('button.btn.small', { onclick: (e) => exportMenu(m, e.currentTarget) }, __('导出 ▾')) : null,
-    m ? h('button.btn.small', { onclick: (e) => matrixMenu(m, e.currentTarget) }, '⋯') : null);
+    m ? h('button.btn.small', { onclick: (e) => matrixMenu(m, e.currentTarget) }, '⋯') : null,
+    h('span.mx-spacer'),
+    app.doc ? (isDock
+      ? h('button.btn.small', { title: __('整页看表格（看全表、整理列）'), onclick: () => setDocked(false) }, __('⤢ 整页'))
+      : h('button.btn.small', { title: __('把表格放到文献下面：一边读一边填，换文献也不关'), onclick: () => setDocked(true) }, __('⬓ 边读边填'))) : null,
+    isDock ? h('button.icon-btn.small', { title: __('关闭文献矩阵'), html: icon('close'), onclick: () => closeMatrix() }) : null);
+  const grip = isDock ? dockGrip() : null;
   if (!m) {
-    page.replaceChildren(head, h('div.mx-empty', {},
+    page.replaceChildren(...[grip, head].filter(Boolean), h('div.mx-empty', {},
       h('h3', {}, __('文献矩阵')),
       h('p', {}, __('每篇文献一行，列是研究问题、理论、方法、数据、主要发现、局限……读完一批文献后一眼就能比较，写文献综述时直接用。')),
       h('p', {}, __('AI 可以读全文先填一版，你再改。')),
@@ -152,28 +363,35 @@ function render() {
   table.append(h('thead', {}, thead));
   const tbody = h('tbody');
   const docCells = [];
-  m.rows.forEach((r, ri) => {
+  const shown = isDock && onlyCur && here ? [here] : m.rows;
+  shown.forEach((r) => { const ri = m.rows.indexOf(r);
     const docCell = h('td.mx-doc', {},
-      h('div.mx-doctitle', { title: __('打开这篇'), onclick: () => { closeMatrix(); openDocById(r.id, r); } }, r.title || r.id),
+      h('div.mx-doctitle', { title: __('打开这篇：表格会停在文献下面，可以一边读一边填'), onclick: () => { if (r === here) { setDocked(true); return; } docked = true; setPref('fr.matrixDock', '1'); openDocById(r.id, r); } }, r.title || r.id),
       h('div.meta.rs-bib', {}, ''),
       h('div.mx-rowacts', {},
         h('button.mx-mini', { title: __('AI 读这篇，把这一行空着的格子填上'), onclick: () => aiFill(m, [r], m.columns) }, __('✨ 填这行')),
         h('button.mx-mini', { title: __('从矩阵里移除这篇（文献本身不动）'), onclick: () => { if (!confirm(__`从矩阵里移除《${r.title}》？`)) return; m.rows = m.rows.filter((x) => x !== r); delete m.cells[r.id]; saveAll(); render(); } }, __('移除'))));
     docCell._doc = r;
     docCells.push(docCell);
-    const tr = h('tr', { 'data-row': r.id }, ordCell(m, r, ri), docCell, ...m.columns.map((c) => cellEl(m, r, c)));
+    const tr = h('tr' + (r === here ? '.mx-cur' : ''), { 'data-row': r.id }, ordCell(m, r, ri), docCell, ...m.columns.map((c) => cellEl(m, r, c)));
     rowDrag(m, tr, r);
     tbody.append(tr);
   });
   table.append(tbody);
   // 重画整张表时记住滚到哪了（改一格、排序、拖列之后不跳回表头）
   const old = page.querySelector('.mx-scroll'), keep = old ? [old.scrollTop, old.scrollLeft] : null;
-  page.replaceChildren(head, m.rows.length ? h('div.mx-scroll', {}, table) : h('div.mx-empty', {},
+  page.replaceChildren(...[grip, head, isDock ? null : draftsBanner(m)].filter(Boolean), m.rows.length ? h('div.mx-scroll', {}, table) : h('div.mx-empty', {},
     h('p', {}, __('这个矩阵还没有文献。')),
     h('button.btn.primary', { onclick: () => addDocsMenu(m) }, __('＋ 添加文献')),
     h('p.muted.small-text', {}, __('也可以在书库里 ⌘ 点选几篇，选“加入文献矩阵…”。'))));
   const sc = page.querySelector('.mx-scroll');
   if (sc && keep) { sc.scrollTop = keep[0]; sc.scrollLeft = keep[1]; }
+  // 边读边填：换到一篇新文献时，把它那一行滚到眼前
+  if (sc && isDock && here && scrolledFor !== app.doc.id) {
+    scrolledFor = app.doc.id;
+    const tr = sc.querySelector('tr.mx-cur');
+    if (tr) sc.scrollTop = Math.max(0, tr.offsetTop - sc.querySelector('thead').offsetHeight - 4);
+  }
   fillDocMeta(docCells);
 }
 
@@ -603,6 +821,7 @@ ${t.text}${t.truncated ? '\n……（后文已截断）' : ''}
         const el = page?.querySelector(`.mx-cell[data-doc="${CSS.escape(r.id)}"][data-col="${c.id}"]`);
         if (el && v?.ai && document.activeElement !== el) { el.textContent = v.text; el.classList.add('ai'); }
       }
+      bus.emit('matrix:change', { doc: r.id });
     }
   };
   // 一次两篇

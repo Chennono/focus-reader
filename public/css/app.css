@@ -995,3 +995,35 @@ tr:hover .mx-rowgrip { opacity: 1; }
 .mobile-ts { margin-top: 10px; font-size: 12.5px; line-height: 1.65; }
 .mobile-ts summary { cursor: pointer; color: var(--accent); }
 .mobile-ts ol { margin: 6px 0 0; padding-left: 20px; }
+
+/* 文献矩阵 · 边读边填：表格停在文献下面，阅读区让出这块高度 */
+#app.mx-docked #viewer { bottom: var(--mx-h, 42%); }
+#app.mx-docked #focusMask { height: auto; bottom: var(--mx-h, 42%); }
+.mx-page.docked { inset: auto 0 0 0; height: var(--mx-h, 42%); z-index: 30; border-top: 1px solid var(--line); box-shadow: 0 -8px 22px rgba(0,0,0,.08); }
+.mx-page.docked .mx-head { padding: 6px 10px; }
+.mx-dockgrip { position: absolute; left: 0; right: 0; top: -5px; height: 10px; cursor: row-resize; z-index: 6; }
+.mx-dockgrip::after { content: ''; position: absolute; left: 50%; top: 3px; width: 44px; height: 4px; margin-left: -22px; border-radius: 3px; background: var(--line); }
+.mx-dockgrip:hover::after { background: var(--accent); }
+.mx-spacer { flex: 1; }
+.mx-head .btn.small.on { background: color-mix(in srgb, var(--accent) 16%, var(--ui-2)); border-color: var(--accent); }
+.mx-table tr.mx-cur > td, .mx-table tr.mx-cur > td.mx-doc, .mx-table tr.mx-cur > td.mx-ord { background: color-mix(in srgb, var(--accent) 9%, var(--ui-solid)); }
+.mx-table tr.mx-cur > td.mx-doc { box-shadow: inset 3px 0 0 var(--accent); }
+.mx-drafts { display: flex; align-items: center; gap: 10px; padding: 7px 14px; font-size: 13px; background: color-mix(in srgb, var(--accent) 8%, var(--ui-solid)); border-bottom: 1px solid var(--line); }
+.mxd-item { align-items: center; gap: 8px; }
+
+/* 文献矩阵 · 侧栏单篇卡片 */
+.mxc { padding: 4px 2px 20px; }
+.mxc-empty { padding: 14px 10px; font-size: 13px; line-height: 1.6; }
+.mxc-top { display: flex; flex-direction: column; gap: 8px; padding: 2px 4px 10px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.mxc-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mxc-row .mx-pick { flex: 1; min-width: 0; }
+.mxc-status { font-size: 12px; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+.mxc-status.ok { color: var(--accent); }
+.mxc-fields { display: flex; flex-direction: column; gap: 12px; padding: 0 4px; }
+.mxc-labrow { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
+.mxc-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+.mxc-label.ai { color: var(--text); }
+.mxc-aitag { margin-left: 6px; font-size: 10px; font-weight: 600; padding: 0 5px; border-radius: 4px; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+.mxc-input, .mxc-select { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; line-height: 1.5; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--ui-2); color: var(--text); resize: none; overflow: hidden; }
+.mxc-input:focus, .mxc-select:focus { outline: none; border-color: var(--accent); background: var(--ui-solid); }
+#app.mx-docked #bottombar { bottom: calc(var(--mx-h, 42%) + 12px); }
