@@ -1,6 +1,6 @@
 // 各个板块之间拖动调整宽度（侧栏、问 AI、笔记本；笔记本的编辑 / 预览上下比例在 notes.js）。
 // 窗口变窄（分屏）时自动按比例缩小，保证 PDF 至少有一块能读的宽度；太窄时面板改为浮在页面上，不挤压页面。
-import { h } from './util.js';
+import { h, dragGrip } from './util.js';
 
 import { t as __ } from '/js/i18n.js';
 const PANELS = [
@@ -61,23 +61,17 @@ function addDockGrip(el) {
   const grip = h('div.dock-grip', { title: __('上下拖动调整高度（双击恢复）') });
   el.prepend(grip);
   grip.addEventListener('dblclick', () => { try { localStorage.removeItem(DOCK_KEY); } catch {} fitPanels(); });
-  grip.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    grip.setPointerCapture(e.pointerId);
-    el.classList.add('resizing');
-    const bottom = el.getBoundingClientRect().bottom;
-    let hgt = 0;
-    const move = (ev) => {
+  let hgt = 0;
+  dragGrip(grip, {
+    start: () => { el.classList.add('resizing'); hgt = 0; return { bottom: el.getBoundingClientRect().bottom }; },
+    move: (ev, { bottom }) => {
       hgt = Math.max(140, Math.min(window.innerHeight - 200, bottom - ev.clientY));
       setVar('--dock-h', `${Math.round(hgt)}px`);
-    };
-    const up = () => {
-      grip.removeEventListener('pointermove', move);
+    },
+    end: () => {
       el.classList.remove('resizing');
       if (hgt) try { localStorage.setItem(DOCK_KEY, String(Math.round(hgt))); } catch {}
-    };
-    grip.addEventListener('pointermove', move);
-    grip.addEventListener('pointerup', up, { once: true });
+    },
   });
 }
 
@@ -86,25 +80,19 @@ function addGrip({ p, el }) {
   if (!grip) { grip = h(`div.panel-grip.${p.edge}`, { title: __('拖动调整宽度（双击恢复默认）') }); el.append(grip); }
   grip.addEventListener('dblclick', () => { try { localStorage.removeItem(p.key); } catch {} fitPanels(); window.dispatchEvent(new Event('resize')); });
   if (p.existing) return; // 笔记本自己处理拖动，这里只负责“双击恢复”和自动适应
-  grip.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    grip.setPointerCapture(e.pointerId);
-    el.classList.add('resizing');
-    const rect = el.getBoundingClientRect();
-    let w = rect.width;
-    const move = (ev) => {
+  let w = 0;
+  dragGrip(grip, {
+    start: () => { el.classList.add('resizing'); const rect = el.getBoundingClientRect(); w = rect.width; return { rect }; },
+    move: (ev, { rect }) => {
       w = p.edge === 'right' ? ev.clientX - rect.left : rect.right - ev.clientX;
       w = Math.max(p.min, Math.min(window.innerWidth - MIN_VIEW, w));
       setVar(p.cssVar, `${Math.round(w)}px`);
-    };
-    const up = () => {
-      grip.removeEventListener('pointermove', move);
+    },
+    end: () => {
       el.classList.remove('resizing');
       try { localStorage.setItem(p.key, String(Math.round(w))); } catch {}
       fitPanels();
-    };
-    grip.addEventListener('pointermove', move);
-    grip.addEventListener('pointerup', up, { once: true });
+    },
   });
 }
 

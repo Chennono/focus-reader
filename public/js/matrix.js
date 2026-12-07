@@ -1,6 +1,6 @@
 // 文献矩阵：每篇文献一行，列是研究问题、理论、方法、数据、发现、局限……写文献综述用。
 // AI 可以读全文先填一版（浅色底的格子是 AI 写的），你改过就算你的。可以导出 Word 表格、CSV、Markdown，或插进笔记。
-import { h, api, toast, stripTags, downloadBlob } from './util.js';
+import { h, api, toast, stripTags, downloadBlob, dragGrip } from './util.js';
 import { icon } from './icons.js';
 import { S } from './settings.js';
 import { app } from './app.js';
@@ -135,15 +135,11 @@ function applyDockHeight(px) {
 }
 function dockGrip() {
   const g = h('div.mx-dockgrip', { title: __('上下拖，调整表格和文献各占多高') });
-  g.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    g.setPointerCapture(e.pointerId);
-    const bottom = document.getElementById('viewerWrap').getBoundingClientRect().bottom;
-    let last = 0;
-    const move = (ev) => { last = applyDockHeight(bottom - ev.clientY); };
-    const up = () => { g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); if (last) setPref('fr.matrixDockH', String(last)); app.viewer?.relayout?.(); };
-    g.addEventListener('pointermove', move);
-    g.addEventListener('pointerup', up);
+  let last = 0;
+  dragGrip(g, {
+    start: () => { last = 0; return { bottom: document.getElementById('viewerWrap').getBoundingClientRect().bottom }; },
+    move: (ev, { bottom }) => { last = applyDockHeight(bottom - ev.clientY); },
+    end: () => { if (last) setPref('fr.matrixDockH', String(last)); app.viewer?.relayout?.(); },
   });
   return g;
 }

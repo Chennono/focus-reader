@@ -198,3 +198,28 @@ export function fullTime(v) {
   const d = parseTime(v);
   return d ? d.toLocaleString('zh-CN', { hour12: false }) : '';
 }
+
+// 拖动分隔线：按下左键才开始，松开、被系统打断（触控板手势、切走窗口、右键菜单）或者发现键已经松开都会结束，
+// 不会出现“没按着线也跟着鼠标走、面板里的字选不了”的情况
+export function dragGrip(grip, { start, move, end }) {
+  grip.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    try { grip.setPointerCapture(e.pointerId); } catch {}
+    const ctx = start?.(e) ?? {};
+    let done = false;
+    const onMove = (ev) => { if (ev.buttons === 0) return finish(); move(ev, ctx); };
+    const finish = () => {
+      if (done) return;
+      done = true;
+      grip.removeEventListener('pointermove', onMove);
+      for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) grip.removeEventListener(t, finish);
+      window.removeEventListener('blur', finish);
+      try { grip.releasePointerCapture(e.pointerId); } catch {}
+      end?.(ctx);
+    };
+    grip.addEventListener('pointermove', onMove);
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) grip.addEventListener(t, finish);
+    window.addEventListener('blur', finish);
+  });
+}

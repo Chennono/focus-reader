@@ -1,7 +1,7 @@
 // 笔记本：右侧面板，一边读文献一边写笔记。
 // 笔记用 Markdown 写，支持 $公式$、$$独立公式$$、表格、图片（可直接粘贴）、```chart 图表、```mermaid 流程图；
 // 可以把选中的文字 / 标注连同出处插进来，点出处能跳回原文。笔记可以分类、关联文献，导出 Word / PDF / Markdown。
-import { $, h, api, toast, debounce, kb, fmtTime, fullTime } from './util.js';
+import { $, h, api, toast, debounce, kb, fmtTime, fullTime, dragGrip } from './util.js';
 import { icon, fillIcons } from './icons.js';
 import { bus } from './bus.js';
 import { S } from './settings.js';
@@ -76,23 +76,18 @@ export class Notebook {
     const grip = this.panel.querySelector('.note-resize');
     let w = Number(localStorage.getItem?.('fr.noteWidth')) || 0;
     if (w) this.panel.style.setProperty('--note-w', `${w}px`);
-    grip.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      grip.setPointerCapture(e.pointerId);
-      this.panel.classList.add('resizing');
-      const move = (ev) => {
+    dragGrip(grip, {
+      start: () => this.panel.classList.add('resizing'),
+      move: (ev) => {
         w = Math.max(340, Math.min(window.innerWidth - 360, window.innerWidth - ev.clientX));
         this.panel.style.setProperty('--note-w', `${w}px`); // 写在面板上，不让整页重算样式
-      };
-      const up = () => {
-        grip.removeEventListener('pointermove', move);
+      },
+      end: () => {
         this.panel.classList.remove('resizing');
         try { localStorage.setItem('fr.noteWidth', String(Math.round(w))); } catch {}
         bus.emit('relayout');
         window.dispatchEvent(new Event('resize'));
-      };
-      grip.addEventListener('pointermove', move);
-      grip.addEventListener('pointerup', up, { once: true });
+      },
     });
   }
 
@@ -260,18 +255,15 @@ export class Notebook {
     const apply = (v) => content.style.setProperty('--note-split', v);
     try { const v = localStorage.getItem('fr.noteSplit'); if (v) apply(v); } catch {}
     grip.addEventListener('dblclick', () => { content.style.removeProperty('--note-split'); try { localStorage.removeItem('fr.noteSplit'); } catch {} });
-    grip.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      grip.setPointerCapture(e.pointerId);
-      const r = content.getBoundingClientRect();
-      let v = null;
-      const move = (ev) => {
+    let v = null;
+    dragGrip(grip, {
+      start: () => { v = null; return { r: content.getBoundingClientRect() }; },
+      move: (ev, { r }) => {
         const top = Math.max(80, Math.min(r.height - 88, ev.clientY - r.top));
         v = `${(top / (r.height - 8 - top)).toFixed(3)}fr`;
         apply(v);
-      };
-      grip.addEventListener('pointermove', move);
-      grip.addEventListener('pointerup', () => { grip.removeEventListener('pointermove', move); if (v) try { localStorage.setItem('fr.noteSplit', v); } catch {} }, { once: true });
+      },
+      end: () => { if (v) try { localStorage.setItem('fr.noteSplit', v); } catch {} },
     });
   }
 
