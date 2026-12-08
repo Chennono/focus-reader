@@ -15,7 +15,7 @@ English · [中文](README.zh-CN.md) &nbsp;|&nbsp; Interface in English, França
 - **Tabs**: open several papers at once and switch between them, like browser tabs.
 - **Zotero**: open papers from your library; highlights and notes sync both ways.
 - **Annotate and cite**: highlights, comments and sticky notes saved into the PDF; references in APA, Chicago, MLA and other styles.
-- **Literature review**: a notebook and a reading matrix to compare papers side by side.
+- **Literature review**: a notebook and a reading matrix to compare papers side by side. Star the papers that matter and filter the matrix by star, keyword, reading status or any column.
 - **Phone**: read on your phone, offline too, with the same focus mode, and add papers to Zotero from the phone (a PDF on the phone, or found online by title, DOI or link).
 
 <table>
@@ -26,7 +26,7 @@ English · [中文](README.zh-CN.md) &nbsp;|&nbsp; Interface in English, França
 <td colspan="2"><img src="docs/images/ask-ai.png" alt="Ask AI panel answering a question about the selected passage"><br><sub><b>Ask AI</b> about the selected passage; the surrounding text is attached automatically.</sub></td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/images/matrix.png" alt="Reading matrix with five papers and columns for priority, role, keywords, tags, full-text status and research question"><br><sub><b>Reading matrix</b> for a literature review: your own columns, AI fills the empty cells, drag rows and columns to reorder.</sub></td>
+<td colspan="2"><img src="docs/images/matrix.png" alt="Reading matrix filtered to starred papers: three of five rows shown, with columns for priority, role, keywords, tags, full-text status and research question"><br><sub><b>Reading matrix</b> for a literature review: your own columns, AI fills the empty cells, drag rows and columns to reorder. Here it is filtered to the starred papers (3 of 5).</sub></td>
 </tr>
 </table>
 

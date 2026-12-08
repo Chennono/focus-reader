@@ -15,7 +15,7 @@
 - **标签页**：同时打开几篇文献，像浏览器标签一样切换。
 - **Zotero**：直接打开文库里的文献，标注和笔记双向同步。
 - **标注和引用**：高亮、评论、便签写进 PDF；APA、芝加哥、MLA、GB/T 7714 等格式一键复制参考文献。
-- **文献综述**：笔记本和文献矩阵，把多篇文献放在一起比较。
+- **文献综述**：笔记本和文献矩阵，把多篇文献放在一起比较。重要的文献可以加星标，矩阵能按星标、关键词、阅读状态或任意一列筛选。
 - **手机版**：手机上也能读，可以离线，同样的逐句聚焦；还能从手机把文献加进 Zotero（手机上的 PDF，或者按题目、DOI、链接联网找）。
 
 <table>
@@ -26,7 +26,7 @@
 <td colspan="2"><img src="docs/images/ask-ai.png" alt="Ask AI panel answering a question about the selected passage"><br><sub><b>问 AI</b>：自动带上选中的原文和上下文。</sub></td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/images/matrix.png" alt="Reading matrix with five papers and columns for priority, role, keywords, tags, full-text status and research question"><br><sub><b>文献矩阵</b>：自定义列，AI 填空白格，行和列都可以拖动排序。</sub></td>
+<td colspan="2"><img src="docs/images/matrix.png" alt="Reading matrix filtered to starred papers: three of five rows shown"><br><sub><b>文献矩阵</b>：自定义列，AI 填空白格，行和列都可以拖动排序。图里筛选出了加星标的文献（5 篇里的 3 篇）。</sub></td>
 </tr>
 </table>
 
