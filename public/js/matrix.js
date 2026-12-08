@@ -12,6 +12,7 @@ import { dialog } from './localfiles.js';
 import { docMetas, fillDocMeta } from './docmeta.js';
 
 import { titleKey } from './refs.js';
+import { mergeCells } from './matrixmerge.js';
 import { t as __ } from '/js/i18n.js';
 const uid = (p) => `${p}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 export const DEFAULT_COLUMNS = [
@@ -42,9 +43,29 @@ let page = null;
 let curId = null;
 const saveAll = () => api('/api/matrix', { method: 'PUT', json: data }).catch((e) => toast(__`矩阵保存失败：${e.message}`, { error: true }));
 
+// 重新读服务器上的矩阵：已经在内存里的就地合并（表格、侧栏卡片手里拿的还是同一个对象，
+// 不会出现“改在旧对象上、显示的是新对象”的空白格）；格子逐格取较新的
 async function load() {
-  data = await api('/api/matrix').catch(() => ({ matrices: [] }));
-  data.matrices ??= [];
+  const fresh = await api('/api/matrix').catch(() => null);
+  if (!fresh) { data ??= { matrices: [] }; return data; }
+  fresh.matrices ??= [];
+  if (!data) data = fresh;
+  else {
+    const byId = (list) => new Map((list || []).map((x) => [x.id, x]));
+    const mine = byId(data.matrices);
+    data.matrices = fresh.matrices.map((sm) => {
+      const lm = mine.get(sm.id);
+      if (!lm) return sm;
+      const rows = byId(lm.rows), cols = byId(lm.columns);
+      const cells = mergeCells(lm.cells, sm.cells);
+      Object.assign(lm, sm, {
+        rows: (sm.rows || []).map((r) => (rows.has(r.id) ? Object.assign(rows.get(r.id), r) : r)),
+        columns: (sm.columns || []).map((c) => (cols.has(c.id) ? Object.assign(cols.get(c.id), c) : c)),
+        cells,
+      });
+      return lm;
+    });
+  }
   // 旧矩阵补上管理用的五列（只补一次：之后删掉哪列就不再加回来）
   let changed = false;
   for (const m of data.matrices) {
@@ -394,6 +415,10 @@ bus.on('stars', () => {
 function render() {
   bus.emit('matrix:change');
   if (!page) return;
+  // 正在某一格里打字：先存下来，重画后把光标放回去（不然重画会把还没存的字丢掉）
+  const editing = page.contains(document.activeElement) && document.activeElement.matches?.('.mx-cell') ? document.activeElement : null;
+  const keepEdit = editing && { doc: editing.dataset.doc, col: editing.dataset.col };
+  if (editing) editing.blur();
   try { if (curId) localStorage.setItem('fr.matrix', curId); } catch {}
   const m = cur();
   const pick = h('select.mx-pick', { onchange: (e) => { if (e.target.value === '__new') { const nm = prompt(__('新矩阵的名字'), __('文献矩阵')); if (nm) { curId = newMatrix(nm).id; saveAll(); } } else curId = e.target.value; render(); } },
@@ -473,16 +498,26 @@ function render() {
   }
   fillDocMeta(docCells);
   applyFilter(m);
+  if (keepEdit) {
+    const el = page.querySelector(`.mx-cell[data-doc="${CSS.escape(keepEdit.doc)}"][data-col="${CSS.escape(keepEdit.col)}"]`);
+    if (el) { el.focus(); const sel = getSelection(); sel.selectAllChildren(el); sel.collapseToEnd(); }
+  }
   // 星标、阅读状态是另外读的：读到了再筛一次
   if (filterActive(filterOf(m))) Promise.all([starsReady(), statusReady()]).then(() => { if (cur() === m) applyFilter(m); });
 }
 
+// 清空一格（留记号，免得整份保存时被旧副本带回来）
+function clearCell(m, docId, colId) {
+  if (!m.cells?.[docId]?.[colId]) return;
+  m.cells[docId][colId] = { text: '', t: Date.now() };
+}
 function setCell(m, r, c, text) {
   m.cells ??= {};
   m.cells[r.id] ??= {};
-  if (text) m.cells[r.id][c.id] = { text, ai: false }; else delete m.cells[r.id][c.id];
-  m.updated = Date.now();
-  return api('/api/matrix', { method: 'PATCH', json: { id: m.id, doc: r.id, col: c.id, text, ai: false } }).catch((e) => toast(__`保存失败：${e.message}`, { error: true }));
+  const t = Date.now();
+  m.cells[r.id][c.id] = text ? { text, ai: false, t } : { text: '', t };
+  m.updated = t;
+  return api('/api/matrix', { method: 'PATCH', json: { id: m.id, doc: r.id, col: c.id, text, ai: false, t } }).catch((e) => toast(__`保存失败：${e.message}`, { error: true }));
 }
 
 // 下拉选项格：点一下选；选项外的可以自己填
@@ -686,7 +721,7 @@ async function cellMenu(m, r, c, anchor) {
     if (fillCtrl) { toast(__('正在填写别的格子，等它完成（或点“停止”）')); return; }
     const previous = keepOld && cur?.text ? cur.text : '';
     if (mine && !keepOld && !confirm(__('这一格是你自己写 / 改过的，确定让 AI 重写吗？'))) return;
-    if (m.cells?.[r.id]) delete m.cells[r.id][c.id];
+    clearCell(m, r.id, c.id);
     const el = page?.querySelector(`.mx-cell[data-doc="${CSS.escape(r.id)}"][data-col="${c.id}"]`);
     el?.classList.add('busy');
     await aiFill(m, [r], [c], { instruction, previous, restore: cur });
@@ -703,8 +738,7 @@ async function cellMenu(m, r, c, anchor) {
       ]);
     }],
     cur?.text ? [__('清空这一格'), () => {
-      delete m.cells[r.id][c.id];
-      api('/api/matrix', { method: 'PATCH', json: { id: m.id, doc: r.id, col: c.id, text: '', ai: false } }).catch(() => {});
+      setCell(m, r, c, '');
       render();
     }] : null,
   ].filter(Boolean));
@@ -740,7 +774,7 @@ async function rewriteColumns(m, cols, lead = '') {
   const n = cols.reduce((k, c) => k + m.rows.filter((row) => m.cells?.[row.id]?.[c.id]?.ai).length, 0);
   const names = cols.map((c) => `“${c.name}”`).join('、');
   if (n && !confirm(__`${lead}要按新的要求重写${names}里 ${n} 个 AI 写的格子吗？（你自己改过的格子不动）`)) return;
-  for (const c of cols) for (const row of m.rows) if (m.cells?.[row.id]?.[c.id]?.ai) delete m.cells[row.id][c.id];
+  for (const c of cols) for (const row of m.rows) if (m.cells?.[row.id]?.[c.id]?.ai) clearCell(m, row.id, c.id);
   await saveAll();
   render();
   aiFill(m, m.rows, cols);
@@ -791,7 +825,7 @@ async function columnMenu(m, c, anchor) {
     }],
     i > 0 ? [__('左移'), () => { m.columns.splice(i, 1); m.columns.splice(i - 1, 0, c); saveAll(); render(); }] : null,
     i < m.columns.length - 1 ? [__('右移'), () => { m.columns.splice(i, 1); m.columns.splice(i + 1, 0, c); saveAll(); render(); }] : null,
-    ai ? [__('清空这一列 AI 写的内容'), () => { for (const row of m.rows) if (m.cells[row.id]?.[c.id]?.ai) delete m.cells[row.id][c.id]; saveAll(); render(); }] : null,
+    ai ? [__('清空这一列 AI 写的内容'), () => { for (const row of m.rows) if (m.cells[row.id]?.[c.id]?.ai) clearCell(m, row.id, c.id); saveAll(); render(); }] : null,
     [ai ? __('AI 填写时跳过这一列（只自己填）') : __('让 AI 也填这一列'), () => { c.noAI = ai; saveAll(); render(); }],
     [__('删除这一列'), () => { if (!confirm(__`删除“${c.name}”这一列和里面的内容？`)) return; m.columns.splice(i, 1); for (const k of Object.keys(m.cells)) delete m.cells[k][c.id]; saveAll(); render(); }],
   ].filter(Boolean));
@@ -803,7 +837,7 @@ async function matrixMenu(m, anchor) {
   menuAt(r.right - 240, r.bottom + 4, [
     [__('改名…'), () => { const n = prompt(__('矩阵的名字'), m.name); if (n) { m.name = n; saveAll(); render(); } }],
     [__('复制这些文献的参考文献'), () => import('./cite.js').then((c) => c.copyBibliography(m.rows, { title: m.name }))],
-    [__('清空所有 AI 写的格子'), () => { if (!confirm(__('清空所有浅色底（AI 写的、你没改过）的格子？'))) return; for (const k of Object.keys(m.cells)) for (const c of Object.keys(m.cells[k])) if (m.cells[k][c].ai) delete m.cells[k][c]; saveAll(); render(); }],
+    [__('清空所有 AI 写的格子'), () => { if (!confirm(__('清空所有浅色底（AI 写的、你没改过）的格子？'))) return; for (const k of Object.keys(m.cells)) for (const c of Object.keys(m.cells[k])) if (m.cells[k][c].ai) clearCell(m, k, c); saveAll(); render(); }],
     [__('删除这个矩阵'), () => { if (!confirm(__`删除矩阵“${m.name}”？（文献本身不动）`)) return; data.matrices = data.matrices.filter((x) => x !== m); curId = data.matrices[0]?.id || null; saveAll(); render(); }],
   ]);
 }
@@ -897,14 +931,15 @@ ${t.text}${t.truncated ? '\n……（后文已截断）' : ''}
       for (const c of need) {
         const v = String(j[c.id] ?? '').trim();
         if (v && !m.cells[r.id][c.id]?.text) {
-          m.cells[r.id][c.id] = { text: v, ai: true };
-          await api('/api/matrix', { method: 'PATCH', json: { id: m.id, doc: r.id, col: c.id, text: v, ai: true } }).catch(() => {});
+          const t = Date.now();
+          m.cells[r.id][c.id] = { text: v, ai: true, t };
+          await api('/api/matrix', { method: 'PATCH', json: { id: m.id, doc: r.id, col: c.id, text: v, ai: true, t } }).catch(() => {});
         }
       }
     } catch (e) {
       failed++;
       // 单格改写失败：放回原来的内容
-      if (opts.restore && need.length === 1) { m.cells ??= {}; m.cells[r.id] ??= {}; m.cells[r.id][need[0].id] = opts.restore; }
+      if (opts.restore && need.length === 1) { m.cells ??= {}; m.cells[r.id] ??= {}; m.cells[r.id][need[0].id] = { ...opts.restore, t: Date.now() }; api('/api/matrix', { method: 'PATCH', json: { id: m.id, doc: r.id, col: need[0].id, text: opts.restore.text, ai: !!opts.restore.ai, t: Date.now() } }).catch(() => {}); }
       console.warn('matrix fill', r.title, e);
       if (failed === 1) toast(__`《${r.title.slice(0, 30)}》没填上：${e.message}`, { error: true, timeout: 6000 });
     } finally {

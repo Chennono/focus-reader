@@ -18,6 +18,7 @@ import { createJournals } from './journals-local.mjs';
 import { serial, tmpName } from './locks.mjs';
 import { extractText } from './extract-local.mjs';
 import { mergeChats } from './public/js/chatmerge.js';
+import { mergeMatrices } from './public/js/matrixmerge.js';
 import { createSearch } from './search-local.mjs';
 import { createMobile, pairPage } from './mobile-local.mjs';
 
@@ -1307,7 +1308,11 @@ async function handleApi(req, res, url) {
     if (m === 'PUT') {
       const body = await readJSONBody(req);
       if (!Array.isArray(body.matrices)) return fail(res, 400, 'bad matrix');
-      await serial(MATRIX_FILE, () => writeJSON(MATRIX_FILE, { matrices: body.matrices.slice(0, 200) }));
+      // 格子逐格合并（取较新的），整份保存不会盖掉刚单独存的格子
+      await serial(MATRIX_FILE, async () => {
+        const old = await readJSON(MATRIX_FILE, { matrices: [] });
+        await writeJSON(MATRIX_FILE, { matrices: mergeMatrices(old.matrices || [], body.matrices.slice(0, 200)) });
+      });
       return send(res, 200, { ok: true });
     }
     if (m === 'PATCH') {
@@ -1320,8 +1325,10 @@ async function handleApi(req, res, url) {
         if (!mx) return;
         mx.cells ??= {};
         mx.cells[b.doc] ??= {};
-        if (b.text) mx.cells[b.doc][b.col] = { text: String(b.text).slice(0, 20000), ai: Boolean(b.ai) };
-        else delete mx.cells[b.doc][b.col];
+        const t = Number(b.t) || Date.now();
+        const had = mx.cells[b.doc][b.col];
+        if (had && (had.t || 0) > t) return; // 已经有更新的
+        mx.cells[b.doc][b.col] = b.text ? { text: String(b.text).slice(0, 20000), ai: Boolean(b.ai), t } : { text: '', t }; // 清空也留记号
         mx.updated = Date.now();
         await writeJSON(MATRIX_FILE, all);
         out = mx;
