@@ -7,6 +7,7 @@ import { library } from './library.js';
 import { statusBadge, statusMenuItems, statusReady } from './status.js';
 import { starMark, starMenuItem } from './stars.js';
 import { menuAt } from './cite.js';
+import { bus } from './bus.js';
 
 import { t as __ } from '/js/i18n.js';
 const enc = encodeURIComponent;
@@ -28,7 +29,15 @@ export function dialog(title, body, buttons) {
       },
     }, label))));
   const wrap = h('div.lf-overlay', { onclick: (e) => { if (e.target === wrap) close(); } }, box);
-  wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); e.stopPropagation(); });
+  wrap.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') close();
+    // 单行输入框里按回车 = 点主按钮（多行文本框里回车还是换行；输入法选字时不算）
+    else if (e.key === 'Enter' && !e.defaultPrevented && !e.isComposing && e.keyCode !== 229 && e.target.matches?.('input:not([type=checkbox]):not([type=radio])')) {
+      const main = box.querySelector('.lf-dialog-buttons .btn.primary');
+      if (main && !main.disabled) { e.preventDefault(); main.click(); }
+    }
+    e.stopPropagation();
+  });
   document.body.append(wrap);
   setTimeout(() => box.querySelector('input, select, button')?.focus(), 30);
   return { close, box };
@@ -238,6 +247,7 @@ export function renameInVocabulary({ oldId, newId, oldTitle, newTitle, newPath, 
     }
     if (dirty) try { localStorage.setItem(k, JSON.stringify(list)); } catch {}
   }
+  bus.emit('docs:renamed', { oldId, newId }); // 文献矩阵等重新读一下新名字
   return changed;
 }
 

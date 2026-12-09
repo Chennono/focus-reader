@@ -137,6 +137,53 @@ export async function openMatrix(id, { dock } = {}) {
   scrolledFor = null;
   mount();
   render();
+  syncTitles(); // 不等：Zotero 里改过标题的，读到后再换
+}
+// 行里存的是加进来时的名字。Zotero 里改了标题（或在阅读器里改过）之后，按 Zotero 现在的标题换掉
+let titleSync = 0;
+async function syncTitles() {
+  if (!data || Date.now() - titleSync < 60000) return;
+  if (!data.matrices.some((m) => m.rows.some((r) => r.zoteroKey || /^zotero:/.test(r.id)))) return;
+  titleSync = Date.now();
+  let items;
+  try { items = await api('/api/cite/zindex'); } catch { return; } // Zotero 没开：照旧显示
+  const byKey = new Map();
+  for (const it of items || []) {
+    const lib = it.lib && it.lib !== 'user' ? it.lib : '';
+    if (it.att) byKey.set(`${lib}/${it.att}`, it.title);
+    byKey.set(`${lib}/${it.key}`, it.title);
+  }
+  let changed = false, asked = 0;
+  for (const m of data.matrices) for (const r of m.rows) {
+    const id = /^zotero:(?:(g\d+):)?([A-Z0-9]{8})$/.exec(r.id || '');
+    const key = r.zoteroKey || id?.[2];
+    if (!key) continue;
+    const lib = (r.zoteroLib && r.zoteroLib !== 'user' ? r.zoteroLib : '') || id?.[1] || '';
+    let t = byKey.get(`${lib}/${key}`);
+    // 索引里认不出（PDF 不是这条文献的首选附件等）：按附件单独问一次 Zotero
+    if (t == null && asked < 40) {
+      asked++;
+      t = await api(`/api/zotero/open?key=${encodeURIComponent(key)}${lib ? `&lib=${encodeURIComponent(lib)}` : ''}`).then((x) => x?.title || '').catch(() => '');
+    }
+    t = stripTags(t || '').trim();
+    if (t && t !== r.title) { r.title = t; m.updated = Date.now(); changed = true; }
+  }
+  if (!changed) return;
+  await saveAll();
+  if (page) render();
+  bus.emit('matrix:change');
+}
+// 打开的这篇名字和矩阵里存的不一样（改过名）：矩阵那一行跟着换
+function syncOpenTitle() {
+  const d = app.doc;
+  const t = stripTags(d?.title || '').trim();
+  if (!data || !d || !t || /^[0-9a-f]{8}-[0-9a-f]{4}-|^[0-9a-f-]{20,}$|^[\w-]+\.pdf$/i.test(t)) return; // 像编号的名字：等认出真题目再说
+  let changed = false;
+  for (const m of data.matrices) {
+    const r = m.rows.find((x) => x.id === d.id);
+    if (r && r.title !== t) { r.title = t; if (d.path) r.path = d.path; m.updated = Date.now(); changed = true; }
+  }
+  if (changed) { saveAll(); bus.emit('matrix:change'); }
 }
 // 整页放在 #main 上面；边读边填放进阅读区下方，阅读区让出这块高度
 function mount() {
@@ -184,7 +231,9 @@ export function closeMatrix() {
   return true;
 }
 // 换了文献：边读边填时表格留着，跳到这篇那一行；整页时（挡着文献）照旧关掉
+bus.on('doc:retitled', syncOpenTitle);
 bus.on('document:open', () => {
+  syncOpenTitle();
   if (page && docked) { scrolledFor = null; mount(); render(); } else closeMatrix();
 });
 
@@ -302,6 +351,13 @@ export async function renderMatrixCard(box) {
   }
   box.append(h('div.mxc', {}, top, fields));
 }
+// 文献改名 / 加进 Zotero 之后：服务器上的矩阵已经换成新名字、新 id，重新读一下再画
+bus.on('docs:renamed', async () => {
+  if (!data) return;
+  await load();
+  if (page?.isConnected && !page.hidden) render();
+  bus.emit('matrix:change');
+});
 // 表格那边改了 / AI 填好了：侧栏卡片跟着刷新（正在打字的时候不动）
 bus.on('matrix:change', () => {
   if (app.sidebar?.current !== 'mxcard' || !app.sidebar.isOpen) return;
@@ -435,7 +491,7 @@ function render() {
     m && isDock && here ? h('button.btn.small', { title: __('AI 读这篇，把这一行空着的格子填上'), onclick: () => aiFill(m, [here], m.columns) }, __('✨ 填这篇')) : null,
     m && !isDock ? h('button.btn.small', { onclick: () => addDocsMenu(m) }, __('＋ 添加文献')) : null,
     m && !isDock ? h('button.btn.small', { title: m.research ? __`我的研究：${m.research}` : __('写下你的研究问题、对象、数据和方法，AI 填“和我的研究”这一列时会对照着写'), onclick: () => editResearch(m) }, m.research ? __('我的研究 ✓') : __('我的研究…')) : null,
-    m && !isDock ? h('button.btn.small', { onclick: () => addColumn(m) }, __('＋ 列')) : null,
+    m ? h('button.btn.small', { onclick: () => addColumn(m) }, __('＋ 列')) : null,
     m && !isDock ? h('button.btn.small.primary.mx-fillbtn', { title: __('让 AI 读每篇的全文，把空着的格子填上（已经有内容的不动）'), onclick: () => aiFill(m, m.rows, m.columns) }, fillCtrl ? __`✨ 填写中 ${fillCtrl.done}/${fillCtrl.total}…` : __('✨ AI 填空白格')) : null,
     fillCtrl ? h('button.btn.small', { onclick: () => { fillCtrl.stop = true; } }, __('停止')) : null,
     m ? h('button.btn.small.mx-filterbtn' + (filterActive(filterOf(m)) ? '.on' : ''), { title: __('只显示符合条件的文献：星标、阅读状态、关键词、某一列的值'), onclick: () => { const f = filterOf(m); f.open = !f.open; saveFilter(m); render(); } }, __('筛选')) : null,
@@ -458,8 +514,8 @@ function render() {
   }
   const table = h('table.mx-table');
   const thead = h('tr', {}, h('th.mx-ordth', { title: __('排序：拖 ⠿ 上下移动一行，点数字直接改位置') }, '#'), h('th.mx-docth', {}, __`文献（${m.rows.length}）`), ...m.columns.map((c) => {
-    const th = h(`th.mx-colth${c.kind ? `.k-${c.kind}` : ''}`, { title: __`${c.hint || ''}${c.hint ? '\n' : ''}（按住列名左右拖，可以换位置）`, draggable: 'true' },
-      h('div.mx-th', {}, h('span.mx-grip', {}, '⠿'), h('span.mx-thname', {}, c.name), h('button.mx-mini', { draggable: 'false', title: __('这一列：排序、改名、改说明、AI 填这一列、删除'), onclick: (e) => columnMenu(m, c, e.currentTarget) }, '▾')));
+    const th = h(`th.mx-colth${c.kind ? `.k-${c.kind}` : ''}`, { title: __`${c.hint || ''}${c.hint ? '\n' : ''}（按住列名左右拖，可以换位置）`, 'data-col': c.id },
+      h('div.mx-th', {}, h('span.mx-grip', {}, '⠿'), h('span.mx-thname', {}, c.name), h('button.mx-mini', { title: __('这一列：排序、改名、改说明、AI 填这一列、删除'), onclick: (e) => columnMenu(m, c, e.currentTarget) }, '▾')));
     colDrag(m, th, c);
     return th;
   }));
@@ -610,8 +666,7 @@ function moveCol(m, c, to) {
   m.updated = Date.now();
   saveAll(); render();
 }
-// 拖动：一次只拖一样东西（行或列）
-let dragging = null; // { kind: 'row' | 'col', item }
+// 拖动行、列时标出落点
 const clearDrop = () => page?.querySelectorAll('.drop-before, .drop-after').forEach((el) => el.classList.remove('drop-before', 'drop-after'));
 // 行：按住 ⠿ 上下拖（格子里还要选字、编辑，所以只认这个把手）。用指针事件自己算落点：
 // 行很高、表格要滚动时也能拖到很远的地方——拖到表格上下边缘会自动滚
@@ -661,37 +716,77 @@ function rowDrag(m, tr, r) {
     },
   });
 }
-// 列：按住列头左右拖
+// 列：按住列头左右拖。和行一样用指针事件自己算落点：列很多、表格要横向滚动时，
+// 拖到表格左右边缘会自动滚，能拖到很远的列（浏览器自带的拖放在这里几乎滚不动）
 function colDrag(m, th, c) {
-  th.addEventListener('dragstart', (e) => {
-    if (e.target.closest?.('button')) { e.preventDefault(); return; }
-    dragging = { kind: 'col', item: c };
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', c.name);
-    th.classList.add('dragging');
-  });
-  th.addEventListener('dragend', () => { th.classList.remove('dragging'); dragging = null; clearDrop(); });
-  th.addEventListener('dragover', (e) => {
-    if (dragging?.kind !== 'col') return;
+  th.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || e.target.closest('button, input, select, textarea')) return;
     e.preventDefault();
-    const b = th.getBoundingClientRect();
-    const after = e.clientX > b.left + b.width / 2;
-    clearDrop();
-    th.classList.add(after ? 'drop-after' : 'drop-before');
-    // 整列都标出来，看得清落在哪
-    const i = [...th.parentElement.children].indexOf(th);
-    page.querySelectorAll(`.mx-table tbody tr > :nth-child(${i + 1})`).forEach((td) => td.classList.add(after ? 'drop-after' : 'drop-before'));
-  });
-  th.addEventListener('drop', (e) => {
-    if (dragging?.kind !== 'col') return;
-    e.preventDefault();
-    const b = th.getBoundingClientRect();
-    const after = e.clientX > b.left + b.width / 2;
-    const it = dragging.item;
-    clearDrop();
-    if (it === c) return;
-    const rest = m.columns.filter((x) => x !== it);
-    moveCol(m, it, rest.indexOf(c) + (after ? 1 : 0));
+    const x0 = e.clientX, y0 = e.clientY;
+    let on = false, target = null, after = false, lastX = x0, raf = 0, sc = null;
+    const mark = () => {
+      clearDrop();
+      if (!target) return;
+      const cls = after ? 'drop-after' : 'drop-before';
+      target.classList.add(cls);
+      const i = [...target.parentElement.children].indexOf(target);
+      page.querySelectorAll(`.mx-table tbody tr > :nth-child(${i + 1})`).forEach((td) => td.classList.add(cls));
+    };
+    const pickTarget = (x) => {
+      const ths = [...th.parentElement.querySelectorAll('th.mx-colth')];
+      target = null;
+      for (const t of ths) {
+        const b = t.getBoundingClientRect();
+        if (x < b.left + b.width / 2) { target = t; after = false; break; }
+      }
+      if (!target && ths.length) { target = ths[ths.length - 1]; after = true; }
+      if (target === th) target = null;
+      mark();
+    };
+    const tick = () => {
+      if (!sc) return;
+      const b = sc.getBoundingClientRect(), edge = 60;
+      const fixed = (th.parentElement.querySelector('.mx-docth')?.getBoundingClientRect().right || b.left);
+      const left = Math.max(b.left, fixed);
+      const v = lastX < left + edge ? -Math.ceil((left + edge - lastX) / 3) : lastX > b.right - edge ? Math.ceil((lastX - (b.right - edge)) / 3) : 0;
+      if (v) { sc.scrollLeft += v; pickTarget(lastX); }
+      raf = requestAnimationFrame(tick);
+    };
+    const begin = () => {
+      on = true;
+      sc = th.closest('.mx-scroll');
+      th.classList.add('dragging');
+      document.body.classList.add('mx-rowdragging');
+      raf = requestAnimationFrame(tick);
+    };
+    const onMove = (ev) => {
+      if (ev.buttons === 0) return finish();
+      lastX = ev.clientX;
+      if (!on) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return; begin(); }
+      pickTarget(ev.clientX);
+    };
+    const finish = () => {
+      th.removeEventListener('pointermove', onMove);
+      for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) th.removeEventListener(t, finish);
+      window.removeEventListener('blur', finish);
+      try { th.releasePointerCapture(e.pointerId); } catch {}
+      if (!on) return;
+      on = false;
+      cancelAnimationFrame(raf);
+      sc = null;
+      th.classList.remove('dragging');
+      document.body.classList.remove('mx-rowdragging');
+      clearDrop();
+      const t = target && m.columns.find((x) => x.id === target.dataset.col);
+      target = null;
+      if (!t || t === c) return;
+      const rest = m.columns.filter((x) => x !== c);
+      moveCol(m, c, rest.indexOf(t) + (after ? 1 : 0));
+    };
+    try { th.setPointerCapture(e.pointerId); } catch {}
+    th.addEventListener('pointermove', onMove);
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) th.addEventListener(t, finish);
+    window.addEventListener('blur', finish);
   });
 }
 // 按某一列排序（会改变行的顺序；之后还可以手动拖）
@@ -794,8 +889,20 @@ function addColumn(m) {
     if (kind.value === 'select') col.options = opts.value.split('\n').map((x) => x.trim()).filter(Boolean);
     m.columns.push(col);
     saveAll(); render();
+    showNewColumn(col);
     return true;
   }, true]]);
+}
+// 新加的列在最右边：表格滚过去，闪一下，让人看见加在哪了
+function showNewColumn(col) {
+  const th = page?.querySelector(`th.mx-colth[data-col="${CSS.escape(col.id)}"]`);
+  if (!th) return;
+  const sc = th.closest('.mx-scroll');
+  if (sc) sc.scrollTo({ left: sc.scrollWidth, behavior: 'smooth' });
+  const i = [...th.parentElement.children].indexOf(th);
+  const els = [th, ...page.querySelectorAll(`.mx-table tbody tr > :nth-child(${i + 1})`)];
+  els.forEach((el) => el.classList.add('mx-justadded'));
+  setTimeout(() => els.forEach((el) => el.classList.remove('mx-justadded')), 1600);
 }
 async function columnMenu(m, c, anchor) {
   const { menuAt } = await import('./cite.js');

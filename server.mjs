@@ -18,7 +18,7 @@ import { createJournals } from './journals-local.mjs';
 import { serial, tmpName } from './locks.mjs';
 import { extractText } from './extract-local.mjs';
 import { mergeChats } from './public/js/chatmerge.js';
-import { mergeMatrices } from './public/js/matrixmerge.js';
+import { mergeMatrices, renameRows, followRenames } from './public/js/matrixmerge.js';
 import { createSearch } from './search-local.mjs';
 import { createMobile, pairPage } from './mobile-local.mjs';
 
@@ -57,7 +57,14 @@ const cite = createCite(DATA);
 // 本地文件夹、改名、阅读状态
 // 期刊指标与排名表
 const journals = createJournals(DATA);
-const files = createFiles({ dataDir: DATA, stateDir: STATE_DIR, recentFile: RECENT_FILE, notes, cite });
+// 文献改名、换 id 时，矩阵里的行跟着走（files-local 里的 migrateId / retitle 调用）
+const matrixRefs = {
+  rename: (e) => serial(MATRIX_FILE, async () => {
+    const all = await readJSON(MATRIX_FILE, { matrices: [] });
+    if (renameRows(all.matrices || [], e)) await writeJSON(MATRIX_FILE, all);
+  }),
+};
+const files = createFiles({ dataDir: DATA, stateDir: STATE_DIR, recentFile: RECENT_FILE, notes, cite, matrix: matrixRefs });
 
 const TOKEN = await (async () => {
   const f = path.join(DATA, 'token.txt');
@@ -1022,6 +1029,7 @@ async function zoteroIndex(cfg, fresh) {
           key: it.key, lib, title: d.title || '', year: (it.meta?.parsedDate || d.date || '').slice(0, 4),
           doi: normDoi(d.DOI || /DOI:\s*(\S+)/i.exec(d.extra || '')?.[1] || ''), creator: c.lastName || c.name || '',
           hasPdf: it.links?.attachment?.attachmentType === 'application/pdf',
+          att: /\/items\/([A-Z0-9]{8})$/.exec(it.links?.attachment?.href || '')?.[1] || '', // 首选附件（PDF）的 key：矩阵等按附件认文献
         });
       }
       if (!page.length || start + 100 >= total) break;
@@ -1311,7 +1319,8 @@ async function handleApi(req, res, url) {
       // 格子逐格合并（取较新的），整份保存不会盖掉刚单独存的格子
       await serial(MATRIX_FILE, async () => {
         const old = await readJSON(MATRIX_FILE, { matrices: [] });
-        await writeJSON(MATRIX_FILE, { matrices: mergeMatrices(old.matrices || [], body.matrices.slice(0, 200)) });
+        const incoming = followRenames(old.matrices || [], body.matrices.slice(0, 200), await files.renames().catch(() => []));
+        await writeJSON(MATRIX_FILE, { matrices: mergeMatrices(old.matrices || [], incoming) });
       });
       return send(res, 200, { ok: true });
     }

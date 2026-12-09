@@ -1046,4 +1046,6 @@ tr:hover .mx-rowgrip { opacity: 1; }
 .mx-fnone { padding: 18px; text-align: center; }
 .mx-table tr[hidden] { display: none; }
 body.mx-rowdragging, body.mx-rowdragging * { cursor: grabbing !important; user-select: none !important; }
-.mx-rowgrip { touch-action: none; }
+.mx-rowgrip, .mx-colth { touch-action: none; }
+.mx-table .mx-justadded { animation: mx-justadded 1.6s ease-out; }
+@keyframes mx-justadded { 0%, 40% { background: var(--accent-soft, rgba(232, 130, 42, .18)); } }

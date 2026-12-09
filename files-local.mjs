@@ -23,7 +23,7 @@ async function writeJSON(file, value) {
   await fs.rename(tmp, file);
 }
 
-export function createFiles({ dataDir, stateDir, recentFile, notes, cite }) {
+export function createFiles({ dataDir, stateDir, recentFile, notes, cite, matrix }) {
   const uiFile = path.join(dataDir, 'ui.json');
   // 改名记录：浏览器里存的东西（生词本）打开阅读器时按它补改
   const renamesFile = path.join(dataDir, 'renames.json');
@@ -282,6 +282,7 @@ export function createFiles({ dataDir, stateDir, recentFile, notes, cite }) {
     }
     await notes.renameDocRef?.(oldId, newId, title || oldTitle, oldTitle);
     await cite.renameMeta?.(oldId, newId);
+    await matrix?.rename?.({ oldId, newId, title, oldTitle, newPath, zoteroKey, zoteroLib }).catch(() => {});
     await serial(statusFile, async () => { const all = await statuses(); if (all[oldId]) { all[newId] = all[oldId]; delete all[oldId]; await writeJSON(statusFile, all); } });
     await serial(starFile, async () => { const all = await stars(); if (all[oldId]) { all[newId] = all[oldId]; delete all[oldId]; await writeJSON(starFile, all); } });
     await logRename({ oldId, newId, oldTitle: oldTitle || null, title: title || null, newPath: newPath || null, zoteroKey: zoteroKey || null, zoteroLib: zoteroLib || null });
@@ -296,6 +297,7 @@ export function createFiles({ dataDir, stateDir, recentFile, notes, cite }) {
     const lib = await notes.getLibrary();
     if (lib.docs?.[id]) { lib.docs[id] = { ...lib.docs[id], title }; await notes.putLibrary(lib); }
     await notes.renameDocRef?.(id, id, title, oldTitle, { force: true });
+    await matrix?.rename?.({ oldId: id, newId: id, title, oldTitle, force: true }).catch(() => {});
     await logRename({ oldId: id, newId: id, oldTitle: oldTitle || null, title, retitle: true });
     return { ok: true };
   }

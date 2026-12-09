@@ -154,6 +154,7 @@ export class Documents {
     if (!app.doc || !title) return;
     app.doc.title = title;
     this.#setTitle();
+    bus.emit('doc:retitled', app.doc);
     const d = app.doc;
     api('/api/recent', { method: 'POST', json: { id: d.id, title: d.title, path: d.path, zoteroKey: d.zotero?.key, zoteroLib: d.zotero?.lib || undefined, creators: d.creators, year: d.year, pages: app.viewer.pages.length } }).catch(() => {});
   }
