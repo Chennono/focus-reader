@@ -94,10 +94,50 @@ export async function openInNewWindow(doc, at) {
   if (r?.fallback) window.open(`/?win=${id}${hash}`, '_blank', `noopener,popup,width=${w},height=${hgt},left=${left},top=${top}`);
 }
 
-// 从这个窗口去掉一个标签（挪到别的窗口时用）：正开着的先存好进度
+// 从这个窗口去掉一个标签（挪到别的窗口时用）：正开着的先存好进度；另开的窗口挪空了就关掉
 async function removeTab(id) {
   if (id === active && app.doc?.id === id) await app.docs.persistNow().catch(() => {});
-  return closeImpl(id);
+  closingForMove = true;
+  try { return await closeImpl(id); } finally { closingForMove = false; }
+}
+
+// ---------- 窗口之间挪标签 ----------
+// 拖：标签带着 application/x-fr-tab 拖到另一个阅读器窗口里松手，那边打开它，这边去掉。
+// 菜单“移回主窗口”：用 BroadcastChannel 问主窗口，主窗口收下了这边才去掉（主窗口没开着就提示）
+const TAB_TYPE = 'application/x-fr-tab';
+const chan = 'BroadcastChannel' in window ? new BroadcastChannel('focus-reader-windows') : null;
+const myWin = WIN || 'main';
+function adopt(info) {
+  if (!info?.source || info.from === myWin) return false;
+  wrappedOpen(info.source);
+  return true;
+}
+chan?.addEventListener('message', (e) => {
+  const d = e.data || {};
+  if (d.type === 'adopt' && d.to === myWin && adopt(d)) chan.postMessage({ type: 'adopted', ask: d.ask });
+});
+function moveToMain(t) {
+  if (!chan) return;
+  const ask = Math.random().toString(36).slice(2);
+  const done = new Promise((resolve) => {
+    const on = (e) => { if (e.data?.type === 'adopted' && e.data.ask === ask) { chan.removeEventListener('message', on); resolve(true); } };
+    chan.addEventListener('message', on);
+    setTimeout(() => { chan.removeEventListener('message', on); resolve(false); }, 1500);
+  });
+  chan.postMessage({ type: 'adopt', to: 'main', from: myWin, ask, source: t.source, title: t.title });
+  done.then((ok) => (ok ? queue(() => removeTab(t.id)) : toast(__('主窗口没有开着：先点阅读器图标打开它，再移回去'))));
+}
+// 别的窗口拖来的标签：松在这个窗口的任何地方都收下（标签栏藏着的时候也行）
+function installWindowDrop() {
+  const foreign = (e) => !dragId && e.dataTransfer?.types?.includes(TAB_TYPE);
+  window.addEventListener('dragover', (e) => { if (!foreign(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; document.body.classList.add('tab-incoming'); });
+  window.addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('tab-incoming'); });
+  window.addEventListener('drop', (e) => {
+    document.body.classList.remove('tab-incoming');
+    if (!foreign(e)) return;
+    e.preventDefault();
+    try { adopt(JSON.parse(e.dataTransfer.getData(TAB_TYPE))); } catch {}
+  }, true);
 }
 
 async function openImpl(source, opts = {}) {
@@ -161,8 +201,10 @@ async function closeImpl(id) {
   store.save();
   await app.docs.persistNow().catch(() => {});
   app.docs.detach();
+  if (WIN && closingForMove) { window.close(); } // 最后一篇挪到别的窗口了：这个窗口不用留着
   location.href = WIN ? `/?win=${WIN}` : '/';
 }
+let closingForMove = false;
 
 function closeOthers(id) {
   tabs = tabs.filter((t) => t.id === id);
@@ -184,9 +226,9 @@ export function jump(n) {
 let dragId = null;
 let droppedOnTab = false;
 // 标签拖到哪里算“拖出来”：离开标签栏往下 60 像素以上，或者拖出了窗口
+const isOutside = (e) => Boolean(e.screenX || e.screenY) && (e.screenX < window.screenX || e.screenX > window.screenX + window.outerWidth || e.screenY < window.screenY || e.screenY > window.screenY + window.outerHeight);
 function isTearOut(e) {
-  const out = e.screenX < window.screenX || e.screenX > window.screenX + window.outerWidth || e.screenY < window.screenY || e.screenY > window.screenY + window.outerHeight;
-  if (out && (e.screenX || e.screenY)) return true;
+  if (isOutside(e)) return true;
   const b = bar.getBoundingClientRect();
   return e.clientY > b.bottom + 60;
 }
@@ -199,13 +241,25 @@ function tabEl(t) {
       e.preventDefault();
       menuAt(e.clientX, e.clientY, [
         [__('移到新窗口'), () => openInNewWindow(t.source.kind === 'zotero' ? { id: t.id, title: t.title, zoteroKey: t.source.key, zoteroLib: t.source.lib } : { id: t.id, title: t.title, path: t.source.path })],
+        WIN ? [__('移回主窗口'), () => moveToMain(t)] : null,
         [__('关闭标签'), () => closeTab(t.id)],
         tabs.length > 1 ? [__('关闭其他标签'), () => closeOthers(t.id)] : null,
       ].filter(Boolean));
     },
-    ondragstart: (e) => { dragId = t.id; droppedOnTab = false; e.dataTransfer.effectAllowed = 'move'; el.classList.add('dragging'); },
+    ondragstart: (e) => {
+      dragId = t.id; droppedOnTab = false;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData(TAB_TYPE, JSON.stringify({ source: t.source, title: t.title, from: myWin }));
+      el.classList.add('dragging');
+    },
     ondrag: (e) => { if (e.clientX || e.clientY) document.body.classList.toggle('tab-tearing', isTearOut(e)); },
     ondragend: (e) => {
+      // 拖到了另一个阅读器窗口、那边收下了：这边去掉这个标签
+      if (isOutside(e) && e.dataTransfer.dropEffect !== 'none' && t.source.kind !== 'file') {
+        dragId = null; el.classList.remove('dragging'); document.body.classList.remove('tab-tearing');
+        queue(() => removeTab(t.id));
+        return;
+      }
       const tear = !droppedOnTab && isTearOut(e);
       dragId = null; el.classList.remove('dragging'); document.body.classList.remove('tab-tearing');
       list.querySelectorAll('.drop-l, .drop-r').forEach((x) => x.classList.remove('drop-l', 'drop-r'));
@@ -238,7 +292,7 @@ function tabEl(t) {
 }
 
 function render() {
-  const show = tabs.length > 1;
+  const show = tabs.length > 1 || Boolean(WIN && tabs.length); // 另开的窗口只有一篇也显示标签栏，好拖回去
   document.getElementById('app').classList.toggle('has-tabs', show);
   if (!show) return;
   list.replaceChildren(...tabs.map(tabEl));
@@ -248,6 +302,7 @@ function render() {
 export function installTabs() {
   bar.append(list, h('button.icon-btn.small.tab-new', { title: __('打开 PDF (⌘O)'), html: icon('plus'), onclick: () => app.openDialog?.() }));
   document.getElementById('topbar').after(bar);
+  installWindowDrop();
   const saved = store.load();
   if (saved?.tabs?.length) { tabs = saved.tabs; active = saved.active; }
   origOpen = app.docs.open.bind(app.docs);

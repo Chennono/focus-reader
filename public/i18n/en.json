@@ -2152,5 +2152,7 @@
   "这篇还不知道文件在哪，没法在新标签页打开": "The file for this paper hasn’t been located yet, so it can’t open in a new tab",
   "这篇还不知道文件在哪，没法在新窗口打开": "The file for this paper hasn’t been located yet, so it can’t open in a new window",
   "{0}\n拖出标签栏 = 在新窗口打开": "{0}\nDrag out of the tab bar to open in a new window",
-  "打开这篇：表格会停在文献下面，可以一边读一边填\n右键：在新标签页 / 新窗口打开、改名…": "Open this paper: the table stays below it so you can fill it in while reading\nRight-click: open in new tab / window, rename…"
+  "打开这篇：表格会停在文献下面，可以一边读一边填\n右键：在新标签页 / 新窗口打开、改名…": "Open this paper: the table stays below it so you can fill it in while reading\nRight-click: open in new tab / window, rename…",
+  "移回主窗口": "Move back to main window",
+  "主窗口没有开着：先点阅读器图标打开它，再移回去": "The main window isn’t open: open the reader from its icon first, then move the tab back"
 }
