@@ -2143,5 +2143,14 @@
 "取消星标": "Remove star",
 "加星标（标出重要的文献）": "Star (mark important papers)",
 "星标": "Starred",
-"加星标": "Add star"
+"加星标": "Add star",
+  "在新标签页打开": "Open in new tab",
+  "在新窗口打开": "Open in new window",
+  "移到新窗口": "Move to new window",
+  "这篇已经在标签里了": "This paper is already open in a tab",
+  "已在新标签页打开：{0}": "Opened in a new tab: {0}",
+  "这篇还不知道文件在哪，没法在新标签页打开": "The file for this paper hasn’t been located yet, so it can’t open in a new tab",
+  "这篇还不知道文件在哪，没法在新窗口打开": "The file for this paper hasn’t been located yet, so it can’t open in a new window",
+  "{0}\n拖出标签栏 = 在新窗口打开": "{0}\nDrag out of the tab bar to open in a new window",
+  "打开这篇：表格会停在文献下面，可以一边读一边填\n右键：在新标签页 / 新窗口打开、改名…": "Open this paper: the table stays below it so you can fill it in while reading\nRight-click: open in new tab / window, rename…"
 }

@@ -2143,5 +2143,14 @@
 "取消星标": "Retirer l’étoile",
 "加星标（标出重要的文献）": "Étoiler (marquer les documents importants)",
 "星标": "Étoilé",
-"加星标": "Ajouter une étoile"
+"加星标": "Ajouter une étoile",
+  "在新标签页打开": "Ouvrir dans un nouvel onglet",
+  "在新窗口打开": "Ouvrir dans une nouvelle fenêtre",
+  "移到新窗口": "Déplacer dans une nouvelle fenêtre",
+  "这篇已经在标签里了": "Ce document est déjà ouvert dans un onglet",
+  "已在新标签页打开：{0}": "Ouvert dans un nouvel onglet : {0}",
+  "这篇还不知道文件在哪，没法在新标签页打开": "Le fichier de ce document n’a pas encore été localisé : impossible de l’ouvrir dans un nouvel onglet",
+  "这篇还不知道文件在哪，没法在新窗口打开": "Le fichier de ce document n’a pas encore été localisé : impossible de l’ouvrir dans une nouvelle fenêtre",
+  "{0}\n拖出标签栏 = 在新窗口打开": "{0}\nFaites glisser hors de la barre d’onglets pour ouvrir dans une nouvelle fenêtre",
+  "打开这篇：表格会停在文献下面，可以一边读一边填\n右键：在新标签页 / 新窗口打开、改名…": "Ouvrir ce document : le tableau reste en dessous pour le remplir en lisant\nClic droit : ouvrir dans un nouvel onglet / une nouvelle fenêtre, renommer…"
 }

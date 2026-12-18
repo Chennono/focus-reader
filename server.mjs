@@ -27,6 +27,26 @@ import { t as __, withLang, langOf, curLang } from './i18n-server.mjs';
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const APP_VERSION = JSON.parse(fss.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'package.json'), 'utf8')).version;
 const PORT = Number(process.env.PORT || 8765);
+// 能开“应用窗口”（--app）的浏览器：Mac 上和图标一样用 Chrome；Windows 和 open.vbs 一样先 Edge 后 Chrome；Linux 按 open.sh 的顺序
+async function findAppBrowser() {
+  const has = (f) => fss.existsSync(f);
+  if (process.platform === 'darwin') {
+    if (has('/Applications/Google Chrome.app') || has(path.join(os.homedir(), 'Applications/Google Chrome.app'))) return (url, geo) => ['open', ['-na', 'Google Chrome', '--args', `--app=${url}`, ...geo]];
+    return null;
+  }
+  if (process.platform === 'win32') {
+    const e = process.env;
+    const list = [`${e['ProgramFiles(x86)']}\\Microsoft\\Edge\\Application\\msedge.exe`, `${e.ProgramFiles}\\Microsoft\\Edge\\Application\\msedge.exe`,
+      `${e.ProgramFiles}\\Google\\Chrome\\Application\\chrome.exe`, `${e['ProgramFiles(x86)']}\\Google\\Chrome\\Application\\chrome.exe`, `${e.LOCALAPPDATA}\\Google\\Chrome\\Application\\chrome.exe`];
+    const exe = list.find((f) => !/undefined/.test(f) && has(f));
+    return exe ? (url, geo) => [exe, [`--app=${url}`, ...geo]] : null;
+  }
+  for (const b of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge', 'microsoft-edge-stable', 'brave-browser']) {
+    const dir = (process.env.PATH || '').split(':').find((d) => d && has(path.join(d, b)));
+    if (dir) return (url, geo) => [path.join(dir, b), [`--app=${url}`, ...geo]];
+  }
+  return null;
+}
 const HOST = '127.0.0.1';
 // FOCUS_READER_DATA 可以换一个数据文件夹（测试用，不碰平时的数据）
 const DATA = process.env.FOCUS_READER_DATA ? path.resolve(process.env.FOCUS_READER_DATA) : path.join(ROOT, 'data');
@@ -1504,6 +1524,24 @@ async function handleApi(req, res, url) {
   }
 
   // 在访达 / 资源管理器 / 文件管理器里显示这个 PDF
+  // 另开一个阅读器窗口：和点图标打开时一样，用 Chrome / Edge 的应用窗口（--app，没有地址栏）。
+  // 页面自己 window.open 出来的是普通浏览器窗口，所以交给这里来开；没有这类浏览器时返回 fallback，页面自己开
+  if (p === '/api/window' && m === 'POST') {
+    const b = await readJSONBody(req);
+    const hash = String(b.hash || '');
+    if (!/^#(path=[A-Za-z0-9%\-_.!~*'()]+|zotero=[A-Za-z0-9]{8}(&lib=g\d+)?)?$/.test(hash)) return fail(res, 400, 'bad hash');
+    const win = /^[a-z0-9]{1,12}$/.test(String(b.win || '')) ? b.win : Math.random().toString(36).slice(2, 8);
+    const url = `http://127.0.0.1:${PORT}/?win=${win}${hash}`;
+    const n = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
+    const geo = b.w && b.h ? [`--window-size=${n(b.w, 500, 8000)},${n(b.h, 400, 8000)}`, `--window-position=${n(b.x, -8000, 8000)},${n(b.y, -8000, 8000)}`] : [];
+    const found = await findAppBrowser();
+    if (!found) return send(res, 200, { fallback: true, url });
+    const [cmd, args] = found(url, geo);
+    const child = spawn(cmd, args, { detached: true, stdio: 'ignore' });
+    child.on('error', () => {});
+    child.unref();
+    return send(res, 200, { ok: true });
+  }
   if (p === '/api/reveal' && m === 'POST') {
     const body = await readJSONBody(req);
     // 文件夹：直接打开；PDF：在文件夹里选中它

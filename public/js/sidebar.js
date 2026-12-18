@@ -610,7 +610,9 @@ function zoteroItem(it, lib = 'user', coll = '', getColls = () => [], reload = (
   };
   const menu = (e) => {
     e.preventDefault();
+    const zdoc = it.attachmentKey ? { id: docId, title: stripTags(it.title), zoteroKey: it.attachmentKey, zoteroLib: lib === 'user' ? '' : lib } : null;
     const extra = [
+      ...(zdoc && app.tabs ? [Object.assign([__('在新标签页打开'), () => app.tabs.openInBackground(zdoc)], { top: true }), Object.assign([__('在新窗口打开'), () => app.tabs.openInNewWindow(zdoc)], { top: true })] : []),
       [__('移动到 Zotero 分类…'), moveTo(false)],
       [__('再放进另一个 Zotero 分类…'), moveTo(true)],
     ];

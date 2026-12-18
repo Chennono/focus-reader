@@ -923,7 +923,10 @@ export async function zoteroItemMenu(ev, key, lib, extra = []) {
     if (!z.csl) throw new Error(__('这个条目没有文献信息'));
     return { ...z.csl, id: 'z' };
   };
+  const top = extra.filter((x) => x?.top);
+  extra = extra.filter((x) => !x?.top);
   menuAt(ev.clientX, ev.clientY, [
+    ...top,
     [__`复制参考文献（${style.label}）`, async () => { const r = await formatItems([await get()]); const b = r.bib[0]; await copyRich(bibHtml([b], r.style.kind), b.text.replace(/^\[\d+\]\s*/, '')); toast(__`已复制（${r.style.label}）`); }],
     [__`复制文中引用`, async () => { const r = await formatItems([await get()]); const c = r.cites.z || {}; const f = c.paren || c.note; await copyRich(safeHtml(f.html), f.text); toast(__`已复制 ${f.text}`); }],
     [__('复制 BibTeX'), async () => exportItems([await get()], 'bibtex')],

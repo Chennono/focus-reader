@@ -427,6 +427,9 @@ export async function locateDropped(doc, { file, ask = true } = {}) {
 export function localDocMenu(e, doc, after) {
   const isLocal = Boolean(doc.path) && !/^zotero:/.test(doc.id || '');
   const items = [];
+  if (app.tabs && (doc.path || doc.zoteroKey || /^(zotero|path):/.test(doc.id || ''))) {
+    items.push([__('在新标签页打开'), () => app.tabs.openInBackground(doc)], [__('在新窗口打开'), () => app.tabs.openInNewWindow(doc)]);
+  }
   // 拖进来的（还不知道文件在哪）：先找到文件，之后才能改名、加入 Zotero
   if (!doc.path && droppedInfo(doc.id)) items.push([__('找到文件位置（之后就能改名）…'), () => locateDropped(doc)]);
   if (doc.path) items.push([__('在文件夹中显示'), () => api('/api/reveal', { method: 'POST', json: { path: doc.path } }).catch((err) => toast(err.message, { error: true }))]);

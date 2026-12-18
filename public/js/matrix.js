@@ -526,7 +526,7 @@ function render() {
   shown.forEach((r) => { const ri = m.rows.indexOf(r);
     const docCell = h('td.mx-doc', {},
       starButton(r.id, { cls: '.mx-star' }),
-      h('div.mx-doctitle', { title: __('打开这篇：表格会停在文献下面，可以一边读一边填'), onclick: () => { if (r === here) { setDocked(true); return; } docked = true; setPref('fr.matrixDock', '1'); openDocById(r.id, r); } }, r.title || r.id),
+      h('div.mx-doctitle', { title: __('打开这篇：表格会停在文献下面，可以一边读一边填\n右键：在新标签页 / 新窗口打开、改名…'), oncontextmenu: (e) => { e.preventDefault(); import('./localfiles.js').then((lf) => lf.localDocMenu(e, r)); }, onclick: () => { if (r === here) { setDocked(true); return; } docked = true; setPref('fr.matrixDock', '1'); openDocById(r.id, r); } }, r.title || r.id),
       h('div.meta.rs-bib', {}, ''),
       h('div.mx-rowacts', {},
         h('button.mx-mini', { title: __('AI 读这篇，把这一行空着的格子填上'), onclick: () => aiFill(m, [r], m.columns) }, __('✨ 填这行')),
